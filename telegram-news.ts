@@ -1759,7 +1759,7 @@ function buildNewsMessage(
   }).format(new Date());
 
   // Tag every global fallback story and explain why global coverage is included.
-  const globalStoryCount = stories.filter(story => /^\[GLOBAL\]/i.test(story.headline)).length;
+  const globalStoryCount = stories.filter(story => /^\[global\]/i.test(story.headline)).length;
   const globalNotice = globalStoryCount === 10
     ? "Relevant Indian news was not found for this category today; all 10 stories are from global sources."
     : globalStoryCount > 0
@@ -1788,8 +1788,9 @@ function buildNewsMessage(
       (globalNotice ? "<i>" + escapeTelegramHtml(globalNotice) + "</i>\n\n" : "");
     for (let index = 0; index < prepared.length; index++) {
       const item = prepared[index];
-      output += "<b>" + (index + 1) + ". " + escapeTelegramHtml(item.headline) + "</b> - " + item.sourceLine + "\n" +
-        escapeTelegramHtml(item.explanation) + "\n\n";
+      output += "<b>" + (index + 1) + ". " + escapeTelegramHtml(item.headline) + "</b>\n" +
+        escapeTelegramHtml(item.explanation) + "\n" +
+        "Source: " + item.sourceLine + "\n\n";
     }
     return output.trim();
   };
