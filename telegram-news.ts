@@ -1188,6 +1188,8 @@ function cleanStoryTitle(headline: string, sourceName: string): string {
     .replace(/^\[Global\]\s*/i, "")
     .replace(/^\[GLOBAL\]\s*/i, "")
     .replace(/^\[global\]\s*/i, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/https?:\/\/[^\s]+/g, "")
     .trim();
 
   if (sourceName) {
