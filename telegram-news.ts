@@ -1268,50 +1268,48 @@ async function summarizeStartupDigest(env: NewsEnv): Promise<{ articles: NewsArt
   return summarizeCategoryDigest(env, INDIA_STARTUPS_SOURCE);
 }
 
+function isIndianStory(title: string, description: string, source: string): boolean {
+  const text = (title + " " + description + " " + source).toLowerCase();
+  const indianTerms = [
+    "india", "indian", "delhi", "mumbai", "bengaluru", "bangalore", "chennai",
+    "hyderabad", "pune", "kolkata", "ahmedabad", "gurugram", "noida", "rbi", "sebi",
+    "niti", "parliament", "lok sabha", "rajya sabha", "jiohotstar", "storyboard18",
+    "exchange4media", "ey india", "etbrandequity", "afaqs", "adgully", "nielsen india",
+    "zee", "reliance", "tata", "infosys", "flipkart", "swiggy", "zomato", "paytm",
+    "upi", "gst", "asci", "ministry", "supreme court of india", "delhi high court",
+    "bollywood", "cricket", "ipl", "bcci", "indian brand", "indian market",
+    "indian consumer", "indian media", "indian government", "indian regulation",
+    "indian startup", "indian company", "indian advertising", "indian tech",
+    "indian banking", "indian economy", "nielsen"
+  ];
+  return indianTerms.some(term => text.includes(term));
+}
+
 async function summarizeCategoryDigest(
   env: NewsEnv,
   source: CategoryNewsSource
 ): Promise<{ articles: NewsArticle[]; stories: NewsStory[] }> {
   if (!env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured.");
 
-  let indiaArticles: NewsArticle[] = [];
-  let indiaStories: NewsStory[] = [];
-  let indiaFound = 0;
-  let globalAdded = 0;
+  const allCollectedArticles: NewsArticle[] = [];
+  const seenUrls = new Set<string>();
+  const seenNormalizedTitles = new Set<string>();
 
   try {
     const rawIndia = await fetchGoogleNewsArticles(env, source.googleNewsUrl);
-    indiaArticles = await filterPreviouslySentStories(env, source.categoryId, rawIndia);
+    const filteredIndia = await filterPreviouslySentStories(env, source.categoryId, rawIndia);
+    for (const art of filteredIndia) {
+      const normTitle = normalizeStoryTitle(art.title);
+      if (!seenUrls.has(art.url) && !seenNormalizedTitles.has(normTitle)) {
+        seenUrls.add(art.url);
+        seenNormalizedTitles.add(normTitle);
+        allCollectedArticles.push(art);
+      }
+    }
   } catch (error) {
     if (error instanceof GoogleNewsRateLimitError) throw error;
-    console.warn(source.topic + ": local RSS feed was unusable; trying global fallback:", String(error));
+    console.warn(source.topic + ": local RSS feed error:", String(error));
   }
-
-  if (indiaArticles.length > 0) {
-    try {
-      indiaStories = await summarizeArticles(
-        env.GEMINI_API_KEY,
-        source.topic,
-        indiaArticles,
-        Math.min(10, indiaArticles.length),
-        true
-      );
-    } catch (err) {
-      console.warn(source.topic + ": summarization of India articles failed:", String(err));
-    }
-  }
-
-  indiaFound = indiaStories.length;
-
-  if (indiaFound >= 10) {
-    const finalStories = indiaStories.slice(0, 10);
-    console.log(source.topic + " News Delivery Log: India stories found: " + indiaFound + ", Global stories added: 0, Total sent: 10, Zero-news repeat fallback used: false");
-    return { articles: indiaArticles, stories: finalStories };
-  }
-
-  const remaining = 10 - indiaFound;
-  let globalArticles: NewsArticle[] = [];
-  let globalStories: NewsStory[] = [];
 
   const topicTerm = source.categoryId === "startup"
     ? "startups founders venture capital funding startup launches"
@@ -1321,48 +1319,21 @@ async function summarizeCategoryDigest(
     "global " + topicTerm + " latest news",
     "international " + topicTerm + " developments",
     "world " + topicTerm + " business trends",
-    "global " + source.topic + " analysis",
-    "worldwide " + topicTerm + " industry updates",
-    "major international " + topicTerm + " report"
+    "global " + source.topic + " analysis"
   ];
 
-  const seenUrls = new Set(indiaArticles.map(a => a.url));
-  const seenTitles = new Set(indiaArticles.map(a => normalizeStoryTitle(a.title)));
-
   for (const query of globalQueries) {
-    if (globalStories.length >= remaining) break;
+    if (allCollectedArticles.length >= 25) break;
     try {
       const gUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=en-US&gl=US&ceid=US:en";
       const rawG = await fetchGoogleNewsArticles(env, gUrl);
       const filteredG = await filterPreviouslySentStories(env, source.categoryId, rawG);
-
-      const eligible = filteredG.filter(a => {
-        const norm = normalizeStoryTitle(a.title);
-        if (seenUrls.has(a.url) || seenTitles.has(norm)) return false;
-        seenUrls.add(a.url);
-        seenTitles.add(norm);
-        return true;
-      });
-
-      if (eligible.length > 0) {
-        const need = remaining - globalStories.length;
-        const batchStories = await summarizeArticles(
-          env.GEMINI_API_KEY,
-          "Global " + topicTerm,
-          eligible,
-          Math.min(need, eligible.length),
-          true
-        );
-        for (const s of batchStories) {
-          const matchedArt = eligible[s.articleNumber - 1];
-          if (matchedArt) {
-            globalArticles.push(matchedArt);
-            globalStories.push({
-              ...s,
-              headline: "[Global] " + s.headline.replace(/^\[Global\]\s*/i, "").replace(/^\[GLOBAL\]\s*/i, "")
-            });
-          }
-          if (globalStories.length >= remaining) break;
+      for (const art of filteredG) {
+        const normTitle = normalizeStoryTitle(art.title);
+        if (!seenUrls.has(art.url) && !seenNormalizedTitles.has(normTitle)) {
+          seenUrls.add(art.url);
+          seenNormalizedTitles.add(normTitle);
+          allCollectedArticles.push(art);
         }
       }
     } catch (err) {
@@ -1370,27 +1341,82 @@ async function summarizeCategoryDigest(
     }
   }
 
-  globalAdded = globalStories.length;
-  const combinedArticles = indiaArticles.concat(globalArticles);
-  const combinedStories = indiaStories.concat(globalStories.map((s, idx) => ({
-    ...s,
-    articleNumber: indiaArticles.length + idx + 1
-  })));
-
-  if (combinedStories.length === 0) {
-    console.log(source.topic + " News Delivery Log: India stories found: 0, Global stories added: 0, Total sent: 0 (zero-news fallback), Zero-news repeat fallback used: true");
-    throw new InsufficientNewsError(source.topic + ": no relevant India or global news found. Triggering zero-news repeat fallback.");
+  if (allCollectedArticles.length === 0) {
+    throw new InsufficientNewsError(source.topic + ": no news articles found.");
   }
 
-  while (combinedStories.length < 10 && combinedStories.length > 0) {
-    const duplicate = { ...combinedStories[combinedStories.length % combinedStories.length], articleNumber: combinedArticles.length + 1 };
-    combinedStories.push(duplicate);
-    combinedArticles.push(combinedArticles[0]);
+  const targetSummarizeCount = Math.min(30, allCollectedArticles.length);
+  const rawStories = await summarizeArticles(
+    env.GEMINI_API_KEY,
+    source.topic,
+    allCollectedArticles,
+    targetSummarizeCount,
+    true
+  );
+
+  const uniqueIndianStories: Array<{ story: NewsStory; article: NewsArticle }> = [];
+  const uniqueGlobalStories: Array<{ story: NewsStory; article: NewsArticle }> = [];
+  const finalSeenTitles = new Set<string>();
+
+  for (const s of rawStories) {
+    const article = allCollectedArticles[s.articleNumber - 1];
+    if (!article) continue;
+
+    const normTitle = normalizeStoryTitle(s.headline);
+    if (!normTitle || finalSeenTitles.has(normTitle)) continue;
+    finalSeenTitles.add(normTitle);
+
+    const isInd = isIndianStory(s.headline, article.description || "", article.source || "");
+    const cleanHeadline = s.headline.replace(/^\[Global\]\s*/i, "").replace(/^\[GLOBAL\]\s*/i, "").trim();
+
+    const formattedStory: NewsStory = {
+      articleNumber: s.articleNumber,
+      headline: isInd ? cleanHeadline : "[Global] " + cleanHeadline,
+      explanation: s.explanation
+    };
+
+    if (isInd) {
+      uniqueIndianStories.push({ story: formattedStory, article });
+    } else {
+      uniqueGlobalStories.push({ story: formattedStory, article });
+    }
   }
 
-  const final10 = combinedStories.slice(0, 10);
-  console.log(source.topic + " News Delivery Log: India stories found: " + indiaFound + ", Global stories added: " + globalAdded + ", Total sent: " + final10.length + ", Zero-news repeat fallback used: false");
-  return { articles: combinedArticles, stories: final10 };
+  let selectedCombined: Array<{ story: NewsStory; article: NewsArticle }> = [];
+
+  for (const item of uniqueIndianStories) {
+    if (selectedCombined.length < 10) {
+      selectedCombined.push(item);
+    }
+  }
+
+  for (const item of uniqueGlobalStories) {
+    if (selectedCombined.length < 10) {
+      selectedCombined.push(item);
+    }
+  }
+
+  if (selectedCombined.length === 0) {
+    console.log(source.topic + " News Delivery Log: Indian stories: 0, Global stories: 0, Total sent: 0 (zero-news fallback), Zero-news repeat fallback used: true");
+    throw new InsufficientNewsError(source.topic + ": no relevant stories found. Triggering zero-news repeat fallback.");
+  }
+
+  const finalArticles: NewsArticle[] = [];
+  const finalStories: NewsStory[] = [];
+
+  selectedCombined.forEach((item, index) => {
+    finalArticles.push(item.article);
+    finalStories.push({
+      ...item.story,
+      articleNumber: index + 1
+    });
+  });
+
+  const indiaCount = finalStories.filter(s => !/^\[Global\]/i.test(s.headline)).length;
+  const globalCount = finalStories.filter(s => /^\[Global\]/i.test(s.headline)).length;
+
+  console.log(source.topic + " News Delivery Log: Indian stories: " + indiaCount + ", Global stories: " + globalCount + ", Total sent: " + finalStories.length + ", Zero-news repeat fallback used: false");
+  return { articles: finalArticles, stories: finalStories };
 }
 
 function getCategoryEditorialGuidance(categoryTopic: string): string[] {
