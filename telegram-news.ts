@@ -1273,14 +1273,8 @@ function isIndianStory(title: string, description: string, source: string): bool
   const indianTerms = [
     "india", "indian", "delhi", "mumbai", "bengaluru", "bangalore", "chennai",
     "hyderabad", "pune", "kolkata", "ahmedabad", "gurugram", "noida", "rbi", "sebi",
-    "niti", "parliament", "lok sabha", "rajya sabha", "jiohotstar", "storyboard18",
-    "exchange4media", "ey india", "etbrandequity", "afaqs", "adgully", "nielsen india",
-    "zee", "reliance", "tata", "infosys", "flipkart", "swiggy", "zomato", "paytm",
-    "upi", "gst", "asci", "ministry", "supreme court of india", "delhi high court",
-    "bollywood", "cricket", "ipl", "bcci", "indian brand", "indian market",
-    "indian consumer", "indian media", "indian government", "indian regulation",
-    "indian startup", "indian company", "indian advertising", "indian tech",
-    "indian banking", "indian economy", "nielsen"
+    "niti", "jiohotstar", "storyboard18", "exchange4media", "ey india", "etbrandequity",
+    "afaqs", "adgully", "nielsen india", "upi", "gst", "asci", "bcci", "ipl"
   ];
   return indianTerms.some(term => text.includes(term));
 }
@@ -1389,7 +1383,11 @@ async function summarizeCategoryDigest(
     finalSeenTitles.add(normTitle);
 
     const isInd = isIndianStory(s.headline, article.description || "", article.source || "");
-    const cleanHeadline = s.headline.replace(/^\[Global\]\s*/i, "").replace(/^\[GLOBAL\]\s*/i, "").trim();
+    const cleanHeadline = s.headline
+      .replace(/^\[Global\]\s*/i, "")
+      .replace(/^\[GLOBAL\]\s*/i, "")
+      .replace(/^\[global\]\s*/i, "")
+      .trim();
 
     const formattedStory: NewsStory = {
       articleNumber: s.articleNumber,
@@ -1772,11 +1770,12 @@ function buildNewsMessage(
     if (!article) {
       throw new Error("A source article is missing for story " + (index + 1) + ". Nothing was sent.");
     }
+    const safeUrl = String(article.url || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     return {
       headline: story.headline,
       explanation: story.explanation,
-      sourceLine: '<a href="' + escapeTelegramHtml(article.url) + '">' +
-        escapeTelegramHtml(article.source) + "</a>"
+      sourceLine: '<a href="' + safeUrl + '">' +
+        escapeTelegramHtml(article.source || "Google News") + "</a>"
     };
   });
 
