@@ -1184,6 +1184,29 @@ interface SentStoryHistoryEntry { url: string; title: string; normalizedTitle: s
 function normalizeStoryTitle(value: string): string {
   return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
+
+function cleanStoryTitle(headline: string, sourceName: string): string {
+  let cleaned = headline
+    .replace(/^\[Global\]\s*/i, "")
+    .replace(/^\[GLOBAL\]\s*/i, "")
+    .replace(/^\[global\]\s*/i, "")
+    .trim();
+
+  if (sourceName) {
+    const escapedSource = sourceName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    cleaned = cleaned
+      .replace(new RegExp("\\s*[-|]\\s*" + escapedSource + "$", "i"), "")
+      .replace(new RegExp("\\s*\\|\\s*News\\s*[-|]\\s*" + escapedSource + "$", "i"), "");
+  }
+
+  cleaned = cleaned
+    .replace(/\s*\|\s*News\s*[-|]\s*[^-|]+$/i, "")
+    .replace(/\s*\|\s*[^|]+$/i, "")
+    .replace(/\s*[-]\s*[^ -]+News[^-]*$/i, "")
+    .trim();
+
+  return cleaned;
+}
 async function readRecentStoryHistory(env: NewsEnv, categoryId: string): Promise<SentStoryHistoryEntry[]> {
   const key = "news_story_history:" + categoryId;
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first();
@@ -1383,15 +1406,12 @@ async function summarizeCategoryDigest(
     finalSeenTitles.add(normTitle);
 
     const isInd = isIndianStory(s.headline, article.description || "", article.source || "");
-    const cleanHeadline = s.headline
-      .replace(/^\[Global\]\s*/i, "")
-      .replace(/^\[GLOBAL\]\s*/i, "")
-      .replace(/^\[global\]\s*/i, "")
-      .trim();
+    const cleanedTitle = cleanStoryTitle(s.headline, article.source || "");
+    const headline = isInd ? cleanedTitle : "[Global] " + cleanedTitle;
 
     const formattedStory: NewsStory = {
       articleNumber: s.articleNumber,
-      headline: isInd ? cleanHeadline : "[Global] " + cleanHeadline,
+      headline,
       explanation: s.explanation
     };
 
