@@ -1804,10 +1804,12 @@ function buildNewsMessage(
     if (!article) {
       throw new Error("A source article is missing for story " + (index + 1) + ". Nothing was sent.");
     }
+    const safeUrl = String(article.url || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    const sourceName = escapeTelegramHtml(article.source || "Google News");
     return {
       headline: story.headline,
       explanation: story.explanation,
-      sourceLine: escapeTelegramHtml(article.source || "Google News")
+      sourceLine: safeUrl ? `<a href="${safeUrl}">${sourceName}</a>` : sourceName
     };
   });
 
