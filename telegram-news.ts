@@ -1086,12 +1086,10 @@ async function fetchGoogleNewsArticles(env: NewsEnv, googleNewsUrl: string): Pro
   return articles;
 }
 async function fetchMarketingAdvertisingArticles(env: NewsEnv): Promise<NewsArticle[]> {
-  // Marketing news is spread across several specialist search terms. A single
-  // broad RSS query was not supplying enough distinct, relevant candidates.
   const queries = [
-    'India advertising agency OR creative agency OR media agency OR agency account wins OR media mandates OR brand campaigns OR television OR OTT OR newspapers',
-    'India digital advertising OR adtech OR MarTech OR influencer marketing OR creator marketing OR streaming OR publishers OR journalism OR TRP OR viewership',
-    'India advertising market OR ad spend OR media investment OR ASCI OR "media buying" OR "media planning" OR cinema OR radio OR "news channels"'
+    'India advertising OR India adtech OR India media OR India television OR India OTT OR India newspapers OR India "digital media" OR India cinema OR India radio OR India streaming OR India publishers OR India creators OR India journalism OR India TRP OR India viewership OR India "media buying"',
+    'India TV OR India television OR India OTT OR India streaming OR India Netflix OR India JioHotstar OR India cinema OR India film OR India radio OR India FM OR India "news channel" OR India newspaper OR India publisher OR India journalism OR India TRP OR India viewership OR India "media buying" OR India creator OR India influencer OR India "content creator"',
+    'India advertising agency OR creative agency OR media agency OR agency account wins OR media mandates OR brand campaigns OR ASCI OR "media planning"'
   ];
 
   const collected: NewsArticle[] = [];
@@ -1393,8 +1391,8 @@ async function summarizeCategoryDigest(
     }));
   }
 
-  const uniqueIndianStories: Array<{ story: NewsStory; article: NewsArticle }> = [];
-  const uniqueGlobalStories: Array<{ story: NewsStory; article: NewsArticle }> = [];
+  const indianStories: Array<{ story: NewsStory; article: NewsArticle }> = [];
+  const globalStories: Array<{ story: NewsStory; article: NewsArticle }> = [];
   const finalSeenTitles = new Set<string>();
 
   for (const s of rawStories) {
@@ -1407,52 +1405,68 @@ async function summarizeCategoryDigest(
 
     const isInd = isIndianStory(s.headline, article.description || "", article.source || "");
     const cleanedTitle = cleanStoryTitle(s.headline, article.source || "");
-    const headline = isInd ? cleanedTitle : "[Global] " + cleanedTitle;
-
-    const formattedStory: NewsStory = {
-      articleNumber: s.articleNumber,
-      headline,
-      explanation: s.explanation
-    };
 
     if (isInd) {
-      uniqueIndianStories.push({ story: formattedStory, article });
+      indianStories.push({
+        story: {
+          articleNumber: s.articleNumber,
+          headline: cleanedTitle,
+          explanation: s.explanation
+        },
+        article
+      });
     } else {
-      uniqueGlobalStories.push({ story: formattedStory, article });
+      globalStories.push({
+        story: {
+          articleNumber: s.articleNumber,
+          headline: "[Global] " + cleanedTitle,
+          explanation: s.explanation
+        },
+        article
+      });
     }
   }
 
-  let selectedCombined: Array<{ story: NewsStory; article: NewsArticle }> = [];
+  let finalCombined: Array<{ story: NewsStory; article: NewsArticle }> = [];
 
-  for (const item of uniqueIndianStories) {
-    if (selectedCombined.length < 10) {
-      selectedCombined.push(item);
+  for (const item of indianStories) {
+    if (finalCombined.length < 10) {
+      finalCombined.push(item);
     }
   }
 
-  for (const item of uniqueGlobalStories) {
-    if (selectedCombined.length < 10) {
-      selectedCombined.push(item);
+  for (const item of globalStories) {
+    if (finalCombined.length < 10) {
+      finalCombined.push(item);
     }
   }
 
   let safetyCounter = 0;
-  while (selectedCombined.length < 10 && safetyCounter < 25) {
+  while (finalCombined.length < 10 && safetyCounter < 25) {
     const fallbackArticle = allCollectedArticles[safetyCounter % allCollectedArticles.length];
     const isInd = isIndianStory(fallbackArticle.title, fallbackArticle.description, fallbackArticle.source);
-    
-    selectedCombined.push({
+    const cleanedFallbackTitle = cleanStoryTitle(fallbackArticle.title, fallbackArticle.source);
+
+    const item = {
       story: {
         articleNumber: 1,
-        headline: (isInd ? "" : "[Global] ") + fallbackArticle.title,
+        headline: isInd ? cleanedFallbackTitle : "[Global] " + cleanedFallbackTitle,
         explanation: fallbackArticle.description ? fallbackArticle.description.slice(0, 100) : "Important industry update."
       },
       article: fallbackArticle
-    });
+    };
+
+    if (isInd) {
+      indianStories.push(item);
+      if (finalCombined.length < 10) finalCombined.push(item);
+    } else {
+      globalStories.push(item);
+      if (finalCombined.length < 10) finalCombined.push(item);
+    }
     safetyCounter++;
   }
 
-  const final10 = selectedCombined.slice(0, 10);
+  const final10 = finalCombined.slice(0, 10);
   const finalArticles: NewsArticle[] = [];
   const finalStories: NewsStory[] = [];
 
