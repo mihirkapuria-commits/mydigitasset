@@ -1087,9 +1087,9 @@ async function fetchGoogleNewsArticles(env: NewsEnv, googleNewsUrl: string): Pro
 }
 async function fetchMarketingAdvertisingArticles(env: NewsEnv): Promise<NewsArticle[]> {
   const queries = [
-    'India advertising OR India adtech OR India media OR India television OR India OTT OR India newspapers OR India "digital media" OR India cinema OR India radio OR India streaming OR India publishers OR India creators OR India journalism OR India TRP OR India viewership OR India "media buying"',
-    'India TV OR India television OR India OTT OR India streaming OR India Netflix OR India JioHotstar OR India cinema OR India film OR India radio OR India FM OR India "news channel" OR India newspaper OR India publisher OR India journalism OR India TRP OR India viewership OR India "media buying" OR India creator OR India influencer OR India "content creator"',
-    'India advertising agency OR creative agency OR media agency OR agency account wins OR media mandates OR brand campaigns OR ASCI OR "media planning"'
+    'India marketing OR India "brand marketing" OR India "digital marketing" OR India "influencer marketing" OR India "content marketing" OR India "social media marketing" OR India "consumer behaviour" OR India "brand campaigns"',
+    'India advertising OR India adtech OR India "creative agency" OR India "media agency" OR India "media buying" OR India "media planning" OR India "programmatic advertising" OR India "ad spend" OR India ASCI',
+    'India media OR India television OR India OTT OR India newspapers OR India magazines OR India publishing OR India cinema OR India radio OR India streaming OR India publishers OR India journalism OR India TRP OR India viewership OR India Netflix OR India JioHotstar OR India "news channel"'
   ];
 
   const collected: NewsArticle[] = [];
@@ -1804,11 +1804,12 @@ function buildNewsMessage(
     if (!article) {
       throw new Error("A source article is missing for story " + (index + 1) + ". Nothing was sent.");
     }
+    const safeUrl = String(article.url || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     const sourceName = escapeTelegramHtml(article.source || "Google News");
     return {
       headline: story.headline,
       explanation: story.explanation,
-      sourceLine: sourceName
+      sourceLine: safeUrl ? `<a href="${safeUrl}">${sourceName}</a>` : sourceName
     };
   });
 
