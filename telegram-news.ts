@@ -60,7 +60,7 @@ const CATEGORY_NEWS_SOURCES: CategoryNewsSource[] = [
   { categoryId: "hr-employment", topic: "India HR & Employment", googleNewsUrl: makeGoogleNewsUrl("India employment jobs human resources workplace") },
   { categoryId: "it-ai-cybersecurity", topic: "India IT, AI & Cybersecurity", googleNewsUrl: makeGoogleNewsUrl('India IT services OR artificial intelligence OR cybersecurity OR software OR cloud computing OR data centres OR semiconductors OR telecom technology') },
   { categoryId: "manufacturing-auto", topic: "India Manufacturing & Auto", googleNewsUrl: makeGoogleNewsUrl("India manufacturing automobile auto industry") },
-  { categoryId: "marketing-advertising", topic: "India Marketing & Advertising", googleNewsUrl: makeGoogleNewsUrl('India advertising OR India adtech OR India "media buying" OR India "media planning" OR India "brand campaign" OR India "digital marketing" OR India "influencer marketing" OR India MarTech OR India "advertising agency" OR India ASCI OR India "media spend"') },
+  { categoryId: "marketing-advertising", topic: "India Marketing, Advertising & Media", googleNewsUrl: makeGoogleNewsUrl('India advertising OR India adtech OR India media OR India television OR India OTT OR India newspapers OR India "digital media" OR India cinema OR India radio OR India streaming OR India publishers OR India creators OR India journalism OR India TRP OR India viewership OR India "media buying" OR India "media planning" OR India "brand campaign"') },
   { categoryId: "real-estate", topic: "India Real Estate", googleNewsUrl: makeGoogleNewsUrl('India real estate OR housing OR commercial property OR property developers OR infrastructure projects OR urban development OR construction') },
   { categoryId: "bollywood", topic: "Bollywood & Indian Entertainment", googleNewsUrl: makeGoogleNewsUrl("Bollywood Hindi cinema Indian films entertainment OTT streaming box office") },
   { categoryId: "kids", topic: "India Kids & Education", googleNewsUrl: makeGoogleNewsUrl('India children education OR schools OR school students OR National Education Policy OR curriculum OR examinations OR EdTech OR student skills') },
@@ -1089,9 +1089,9 @@ async function fetchMarketingAdvertisingArticles(env: NewsEnv): Promise<NewsArti
   // Marketing news is spread across several specialist search terms. A single
   // broad RSS query was not supplying enough distinct, relevant candidates.
   const queries = [
-    'India advertising agency OR creative agency OR media agency OR agency account wins OR media mandates OR agency appointments OR brand campaigns',
-    'India digital advertising OR adtech OR MarTech OR influencer marketing OR creator marketing OR social media marketing OR programmatic advertising',
-    'India advertising market OR ad spend OR media investment OR ASCI OR advertising regulation OR public relations OR sponsorship OR marketing research'
+    'India advertising agency OR creative agency OR media agency OR agency account wins OR media mandates OR brand campaigns OR television OR OTT OR newspapers',
+    'India digital advertising OR adtech OR MarTech OR influencer marketing OR creator marketing OR streaming OR publishers OR journalism OR TRP OR viewership',
+    'India advertising market OR ad spend OR media investment OR ASCI OR "media buying" OR "media planning" OR cinema OR radio OR "news channels"'
   ];
 
   const collected: NewsArticle[] = [];
@@ -1532,18 +1532,16 @@ async function summarizeArticles(
   const prompt = [
     "Prepare a concise daily " + categoryTopic + " news digest using only the supplied articles.",
     "Select " + targetCount + " useful, recent and genuinely relevant stories. " +
-      (allowFewer        ? "If fewer than " + targetCount + " supplied articles are genuinely relevant, return only the relevant stories; do not invent or pad."
+      (allowFewer
+        ? "If fewer than " + targetCount + " supplied articles are genuinely relevant, return only the relevant stories; do not invent or pad."
         : "Do not invent or pad stories. Return exactly " + targetCount + " distinct stories."),
     ...getCategoryEditorialGuidance(categoryTopic),
     "All stories must be positive, neutral, or informative. Only include a negative, limitation, or challenge story if a genuine negative story is actually found in the supplied sources. If no genuine negative story is found, do not invent one, and do not turn a positive story into a negative one. Do not force story 10 to be negative or global.",
-    "Write each explanation in your own words, explaining what the story actually tells the reader. Do not simply repeat the headline. CRITICAL: Keep each summary length strictly between 220 and 280 characters. Do not use the words you or your.",
-    "CRITICAL: The explanation is NOT a second headline. Never repeat, restate, paraphrase, or merely rearrange the headline in the explanation.",
-    "The explanation must add NEW information from the supplied article: explain what happened in practical terms, give relevant context, or state why the development matters and who or what it affects.",    "Do not begin the explanation by repeating the headline or its opening phrase. Avoid copying headline wording except for essential names, organisations, places, or technical terms.",
-    "If the article description does not provide enough information for a meaningful explanation, say only what can be supported; never guess or add outside facts.",
-    "Example: Headline: RBI keeps the repo rate unchanged. Explanation: Borrowing costs are likely to remain steady for now, giving banks and borrowers no immediate rate change.",
+    "Write each explanation in your own words as exactly ONE short sentence, maximum 20 words. Do not use the words you or your. Do not repeat, restate, or paraphrase the headline.",
+    "The explanation must add NEW information from the supplied article: explain what happened in practical terms, give relevant context, or state why the development matters and who or what it affects.",
     "Do not invent facts, figures, quotes, dates, or details. Do not repeat a story.",
     "Return only one line per selected story in this exact format:",
-    "STORY|ARTICLE_NUMBER|HEADLINE|ONE SHORT UNDERSTANDING (ADDS CONTEXT; NOT A HEADLINE REWRITE)",
+    "STORY|ARTICLE_NUMBER|HEADLINE|ONE SHORT UNDERSTANDING (MAX 20 WORDS)",
     "ARTICLE_NUMBER must be the number of the supplied article. Do not include source links; they will be added separately.",
     "",
     articleInput
@@ -1730,7 +1728,8 @@ function buildNewsMessage(
       (globalNotice ? "<i>" + escapeTelegramHtml(globalNotice) + "</i>\n\n" : "");
     for (let index = 0; index < prepared.length; index++) {
       const item = prepared[index];
-      output += "<b>" + (index + 1) + ". " + escapeTelegramHtml(item.headline) + "</b>\n" +        escapeTelegramHtml(item.explanation) + "\n" + item.sourceLine + "\n\n";
+      output += "<b>" + (index + 1) + ". " + escapeTelegramHtml(item.headline) + "</b> - " + item.sourceLine + "\n" +
+        escapeTelegramHtml(item.explanation) + "\n\n";
     }
     return output.trim();
   };
