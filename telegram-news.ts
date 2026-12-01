@@ -1065,13 +1065,15 @@ async function fetchGoogleNewsArticles(env: NewsEnv, googleNewsUrl: string): Pro
   const seenUrls = new Set<string>();
 
   for (const item of itemBlocks) {
-    const title = htmlToText(readGoogleNewsRssField(item, "title"));
+    const rawTitle = htmlToText(readGoogleNewsRssField(item, "title"));
+    const title = ensurePlainTextField(rawTitle);
     const link = htmlToText(readGoogleNewsRssField(item, "link"));
     const url = safeHttpUrl(link);
     if (!title || title.length < 8 || !url || seenUrls.has(url)) continue;
 
-    const description = htmlToText(readGoogleNewsRssField(item, "description")).slice(0, 1200);
-    const sourceName = htmlToText(readGoogleNewsRssField(item, "source")) || "Google News";
+    const rawDescription = htmlToText(readGoogleNewsRssField(item, "description")).slice(0, 1200);
+    const description = ensurePlainTextField(rawDescription);
+    const sourceName = ensurePlainTextField(htmlToText(readGoogleNewsRssField(item, "source"))) || "Google News";
     const dateText = htmlToText(readGoogleNewsRssField(item, "pubDate"));
     const parsedDate = dateText ? new Date(dateText) : new Date();
     const publishedAt = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
@@ -1087,9 +1089,9 @@ async function fetchGoogleNewsArticles(env: NewsEnv, googleNewsUrl: string): Pro
 }
 async function fetchMarketingAdvertisingArticles(env: NewsEnv): Promise<NewsArticle[]> {
   const queries = [
-    'India marketing OR India "brand marketing" OR India "digital marketing" OR India "influencer marketing" OR India "content marketing" OR India "social media marketing" OR India "consumer behaviour" OR India "brand campaigns"',
-    'India advertising OR India adtech OR India "creative agency" OR India "media agency" OR India "media buying" OR India "media planning" OR India "programmatic advertising" OR India "ad spend" OR India ASCI',
-    'India media OR India television OR India OTT OR India newspapers OR India magazines OR India publishing OR India cinema OR India radio OR India streaming OR India publishers OR India journalism OR India TRP OR India viewership OR India Netflix OR India JioHotstar OR India "news channel"'
+    'India marketing OR India "brand marketing" OR India "digital marketing" OR India "influencer marketing" OR India "content marketing" OR India "social media marketing" OR India "consumer behaviour" OR India "brand campaigns" OR MediaNama OR Exchange4Media OR Storyboard18',
+    'India advertising OR India adtech OR India "creative agency" OR India "media agency" OR India "media buying" OR India "media planning" OR India "programmatic advertising" OR India "ad spend" OR India ASCI OR Adgully OR ETBrandEquity',
+    'India media OR India television OR India OTT OR India newspapers OR India publishing OR India cinema OR India radio OR India streaming OR India publishers OR India journalism OR India TRP OR India viewership OR India Netflix OR India JioHotstar OR "Indian Television" OR Medianews4u OR "Campaign India"'
   ];
 
   const collected: NewsArticle[] = [];
@@ -1108,7 +1110,6 @@ async function fetchMarketingAdvertisingArticles(env: NewsEnv): Promise<NewsArti
         collected.push(article);
       }
     } catch (error) {
-      // A shared Google rate-limit cooldown means further RSS requests must stop.
       if (error instanceof GoogleNewsRateLimitError) {
         console.error("Marketing and Advertising: stopping additional RSS searches because Google News is rate-limiting requests.");
         break;
@@ -1126,6 +1127,20 @@ async function fetchMarketingAdvertisingArticles(env: NewsEnv): Promise<NewsArti
   console.log("Marketing and Advertising: collected " + candidates.length +
     " distinct candidate articles across " + queries.length + " specialist searches.");
   return candidates;
+}
+
+function ensurePlainTextField(value: string): string {
+  return String(value || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/https?:\/\/[^\s]+/g, "")
+    .replace(/\[([^\]]+)\]\([^\)]+\)/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, "\"")
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function readGoogleNewsRssField(item: string, tagName: string): string {
@@ -1313,7 +1328,9 @@ async function summarizeCategoryDigest(
   const seenNormalizedTitles = new Set<string>();
 
   try {
-    const rawIndia = await fetchGoogleNewsArticles(env, source.googleNewsUrl);
+    const rawIndia = source.categoryId === "marketing-advertising"
+      ? await fetchMarketingAdvertisingArticles(env)
+      : await fetchGoogleNewsArticles(env, source.googleNewsUrl);
     const filteredIndia = await filterPreviouslySentStories(env, source.categoryId, rawIndia);
     for (const art of filteredIndia) {
       const normTitle = normalizeStoryTitle(art.title);
@@ -1388,8 +1405,8 @@ async function summarizeCategoryDigest(
   if (rawStories.length === 0) {
     rawStories = allCollectedArticles.map((art, idx) => ({
       articleNumber: idx + 1,
-      headline: art.title,
-      explanation: art.description ? art.description.slice(0, 100) : "Key updates and market developments."
+      headline: ensurePlainTextField(art.title),
+      explanation: ensurePlainTextField(art.description ? art.description.slice(0, 100) : "Key updates and market developments.")
     }));
   }
 
@@ -1401,19 +1418,22 @@ async function summarizeCategoryDigest(
     const article = allCollectedArticles[s.articleNumber - 1] || allCollectedArticles[0];
     if (!article) continue;
 
-    const normTitle = normalizeStoryTitle(s.headline);
+    const cleanedHeadline = ensurePlainTextField(s.headline);
+    const cleanedExplanation = ensurePlainTextField(s.explanation);
+    const normTitle = normalizeStoryTitle(cleanedHeadline);
     if (!normTitle || finalSeenTitles.has(normTitle)) continue;
     finalSeenTitles.add(normTitle);
 
-    const isInd = isIndianStory(s.headline, article.description || "", article.source || "");
-    const cleanedTitle = cleanStoryTitle(s.headline, article.source || "");
+    const isInd = isIndianStory(cleanedHeadline, article.description || "", article.source || "");
+    const cleanedTitle = cleanStoryTitle(cleanedHeadline, article.source || "");
+    const finalCleanedTitle = ensurePlainTextField(cleanedTitle);
 
     if (isInd) {
       indianStories.push({
         story: {
           articleNumber: s.articleNumber,
-          headline: cleanedTitle,
-          explanation: s.explanation
+          headline: finalCleanedTitle,
+          explanation: cleanedExplanation
         },
         article
       });
@@ -1421,8 +1441,8 @@ async function summarizeCategoryDigest(
       globalStories.push({
         story: {
           articleNumber: s.articleNumber,
-          headline: "[Global] " + cleanedTitle,
-          explanation: s.explanation
+          headline: "[Global] " + finalCleanedTitle,
+          explanation: cleanedExplanation
         },
         article
       });
