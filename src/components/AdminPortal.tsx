@@ -980,7 +980,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                   {c.lifecycleStatus !== 'deleted' && <button
                                     onClick={() => handleDeleteAccount(c)}
                                     className="px-2.5 py-1 bg-red-700 hover:bg-red-600 text-white font-semibold rounded"
-                                    title="Mark account as deleted and revoke access while retaining its customer ID and history"
+                                    title={c.accountType === 'customer' ? "Mark customer as deleted while retaining the customer ID and financial history" : "Permanently delete the free-tier user and associated personal data; reserve the 7-digit ID"}
                                   >
                                     Delete
                                   </button>}
