@@ -1639,6 +1639,8 @@ var worker_default = {
         const admin = await getAuthorizedAdmin(request, env);
         if (!admin) return json({ error: 'Administrator access required.' }, 403);
         const userId = Number(editCustomerMatch[1]);
+        const lifecycle = await env.DB.prepare('SELECT lifecycle_status FROM account_registry WHERE user_id = ?').bind(userId).first();
+        if (lifecycle?.lifecycle_status === 'deleted') return json({ error: 'Deleted accounts are locked and cannot be edited.' }, 403);
         const data = await parseRequestBody(request);
         const firstName = String(data.firstName || '').trim();
         const surname = String(data.surname || '').trim();
@@ -1700,6 +1702,8 @@ var worker_default = {
         if (!['active','deactivated','transferred'].includes(action)) return json({error:'Unsupported lifecycle status.'},400);
         const exists = await env.DB.prepare('SELECT id FROM users WHERE id=? AND lower(email)<>?').bind(userId,ADMIN_EMAIL).first();
         if (!exists) return json({error:'Account not found.'},404);
+        const currentLifecycle = await env.DB.prepare('SELECT lifecycle_status FROM account_registry WHERE user_id=?').bind(userId).first();
+        if (currentLifecycle?.lifecycle_status === 'deleted') return json({error:'Deleted accounts are locked and cannot be changed.'},403);
         const now = new Date().toISOString();
         await env.DB.prepare('UPDATE account_registry SET lifecycle_status=?,transferred_to=?,updated_at=? WHERE user_id=?')
           .bind(action,action==='transferred'?String(data.transferredTo||'').slice(0,200):null,now,userId).run();
@@ -1732,6 +1736,8 @@ var worker_default = {
           'SELECT id FROM users WHERE id = ? AND lower(email) <> ? LIMIT 1'
         ).bind(userId, ADMIN_EMAIL).first();
         if (!existing) return json({ error: 'Account not found.' }, 404);
+        const currentLifecycle = await env.DB.prepare('SELECT lifecycle_status FROM account_registry WHERE user_id = ?').bind(userId).first();
+        if (currentLifecycle?.lifecycle_status === 'deleted') return json({ error: 'Deleted accounts are locked and cannot be changed.' }, 403);
         await env.DB.prepare('UPDATE users SET status = ? WHERE id = ?').bind(status, userId).run();
         if (status === 'active') {
           await env.DB.prepare(`
@@ -1773,6 +1779,8 @@ var worker_default = {
           'SELECT id FROM users WHERE id = ? AND lower(email) <> ? LIMIT 1'
         ).bind(userId, ADMIN_EMAIL).first();
         if (!existing) return json({ error: 'Account not found.' }, 404);
+        const currentLifecycle = await env.DB.prepare('SELECT lifecycle_status FROM account_registry WHERE user_id = ?').bind(userId).first();
+        if (currentLifecycle?.lifecycle_status === 'deleted') return json({ error: 'Deleted accounts are locked; password reset is not permitted.' }, 403);
         const inaccessiblePassword = base64url(crypto.getRandomValues(new Uint8Array(32)));
         const passwordHash = await hashPassword(inaccessiblePassword);
         await env.DB.batch([
