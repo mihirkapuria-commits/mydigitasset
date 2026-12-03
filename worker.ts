@@ -2799,20 +2799,53 @@ var worker_default = {
           return json({ error: 'Please select a valid active news category.' }, 400);
         }
 
-        const existing = await env.DB.prepare(
-          'SELECT id FROM users WHERE lower(email) = ? LIMIT 1'
-        ).bind(email).first();
+        // A permanently deleted free User may register again with the same
+        // email/mobile. Keep the old account_registry row to reserve its ID,
+        // but remove any leftover personal account row from earlier soft-deletion.
+        const matchingAccounts = await env.DB.prepare(`
+          SELECT DISTINCT u.id, ar.lifecycle_status,
+            EXISTS (SELECT 1 FROM payments p WHERE p.user_id=u.id AND lower(p.status) IN ('approved','verified')) AS has_paid_payment,
+            EXISTS (SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id=u.id) AS has_subscription
+          FROM users u
+          LEFT JOIN account_registry ar ON ar.user_id=u.id
+          WHERE lower(u.email)=? OR u.mobile_number=?
+        `).bind(email, mobileNumber).all();
 
-        if (existing) {
-          return json({ error: 'An account with this email already exists.' }, 409);
+        const reusableDeletedIds: number[] = [];
+        for (const account of matchingAccounts.results || []) {
+          const isReusableDeletedUser = account.lifecycle_status === 'deleted' &&
+            Number(account.has_paid_payment) !== 1 &&
+            Number(account.has_subscription) !== 1;
+          if (!isReusableDeletedUser) {
+            const emailMatches = await env.DB.prepare(
+              'SELECT id FROM users WHERE lower(email)=? LIMIT 1'
+            ).bind(email).first();
+            if (emailMatches && Number(emailMatches.id) === Number(account.id)) {
+              return json({ error: 'An account with this email already exists.' }, 409);
+            }
+            const mobileMatches = await env.DB.prepare(
+              'SELECT id FROM users WHERE mobile_number=? LIMIT 1'
+            ).bind(mobileNumber).first();
+            if (mobileMatches && Number(mobileMatches.id) === Number(account.id)) {
+              return json({ error: 'This mobile number is already registered.' }, 409);
+            }
+          } else {
+            reusableDeletedIds.push(Number(account.id));
+          }
         }
 
-        const existingMobile = await env.DB.prepare(
-          'SELECT id FROM users WHERE mobile_number = ? LIMIT 1'
-        ).bind(mobileNumber).first();
-
-        if (existingMobile) {
-          return json({ error: 'This mobile number is already registered.' }, 409);
+        for (const oldUserId of reusableDeletedIds) {
+          await env.DB.batch([
+            env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=?').bind(oldUserId),
+            env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(String(oldUserId)),
+            env.DB.prepare('DELETE FROM telegram_link_tokens WHERE user_id=?').bind(String(oldUserId)),
+            env.DB.prepare('DELETE FROM telegram_verification_tokens WHERE user_id=?').bind(oldUserId),
+            env.DB.prepare('DELETE FROM telegram_connections WHERE user_id=?').bind(oldUserId),
+            env.DB.prepare('DELETE FROM category_access WHERE user_id=?').bind(oldUserId),
+            env.DB.prepare('DELETE FROM customer_telegram_notification_log WHERE user_id=?').bind(oldUserId),
+            env.DB.prepare('DELETE FROM payments WHERE user_id=?').bind(oldUserId),
+            env.DB.prepare('DELETE FROM users WHERE id=?').bind(oldUserId)
+          ]);
         }
 
         const passwordHash = await hashPassword(password);
