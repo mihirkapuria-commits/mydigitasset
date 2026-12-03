@@ -16,6 +16,22 @@ export const UtilitiesSection: React.FC<UtilitiesSectionProps> = ({ onNavigateHo
   const [years, setYears] = useState<number>(5);
   const futureValue = principal * Math.pow(1 + rate / 100, years);
   const totalInterest = futureValue - principal;
+  const [loanAmount, setLoanAmount] = useState<number>(1000000);
+  const [loanRate, setLoanRate] = useState<number>(8.5);
+  const [loanYears, setLoanYears] = useState<number>(20);
+  const monthlyRate = loanRate / 1200;
+  const numberOfPayments = loanYears * 12;
+  const emi = numberOfPayments > 0
+    ? monthlyRate === 0
+      ? loanAmount / numberOfPayments
+      : loanAmount * monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments) /
+        (Math.pow(1 + monthlyRate, numberOfPayments) - 1)
+    : 0;
+  const totalLoanPayment = emi * numberOfPayments;
+  const totalLoanInterest = totalLoanPayment - loanAmount;
+  const formatINR = (value: number) => new Intl.NumberFormat('en-IN', {
+    style: 'currency', currency: 'INR', maximumFractionDigits: 0
+  }).format(Number.isFinite(value) ? value : 0);
   const [tools, setTools] = useState<Tool[]>([]);
   const [utilityItems, setUtilityItems] = useState<UtilityItem[]>([]);
 
@@ -34,7 +50,8 @@ export const UtilitiesSection: React.FC<UtilitiesSectionProps> = ({ onNavigateHo
 
   const gstTool = tools.find(tool => tool.iconName === 'gst-calculator');
   const compoundTool = tools.find(tool => tool.iconName === 'compound-calculator');
-  const linkTools = tools.filter(tool => tool.iconName !== 'gst-calculator' && tool.iconName !== 'compound-calculator');
+  const emiTool = tools.find(tool => tool.iconName === 'emi-calculator');
+  const linkTools = tools.filter(tool => !['gst-calculator', 'compound-calculator', 'emi-calculator'].includes(tool.iconName || ''));
 
   return (
     <div className="py-12 bg-slate-50 min-h-screen">
@@ -95,11 +112,37 @@ export const UtilitiesSection: React.FC<UtilitiesSectionProps> = ({ onNavigateHo
 
         <AdSenseSlot placementKey="tools-inline" />
 
-        {(gstTool || compoundTool) && <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        {(gstTool || compoundTool || emiTool) && <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           {gstTool && <article className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm space-y-6">
             <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><Calculator className="w-5 h-5" /></div><div><h3 className="text-lg font-bold text-slate-900">{gstTool.title}</h3><p className="text-xs text-slate-500">{gstTool.description}</p></div></div>
             <label className="block text-xs font-semibold text-slate-600">Base Amount (₹)<input type="number" value={subAmount} onChange={e => setSubAmount(Number(e.target.value))} className="mt-1 w-full px-4 py-3 bg-slate-50 border rounded-xl text-sm font-mono" /></label>
             <div className="p-5 bg-slate-50 rounded-2xl border space-y-3"><div className="flex justify-between text-xs"><span>Base Price</span><span>₹{subAmount.toFixed(2)}</span></div><div className="flex justify-between text-xs"><span>GST ({gstRate}%)</span><span>₹{calculatedGst.toFixed(2)}</span></div><div className="flex justify-between text-sm font-bold border-t pt-3"><span>Total Payable</span><span className="text-indigo-600">₹{totalPayable.toFixed(2)}</span></div></div>
+          </article>}
+          {emiTool && <article className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><Calculator className="w-5 h-5" /></div>
+              <div><h3 className="text-lg font-bold text-slate-900">{emiTool.title}</h3><p className="text-xs text-slate-500">{emiTool.description || 'Calculate monthly loan instalments, total interest and total repayment.'}</p></div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label className="text-xs font-semibold text-slate-600">Loan amount (₹)
+                <input type="number" min="1" step="1000" value={loanAmount} onChange={e => setLoanAmount(Math.max(0, Number(e.target.value) || 0))} className="mt-1 w-full px-3 py-3 bg-slate-50 border rounded-xl text-sm" />
+              </label>
+              <label className="text-xs font-semibold text-slate-600">Annual interest rate (%)
+                <input type="number" min="0" max="100" step="0.1" value={loanRate} onChange={e => setLoanRate(Math.min(100, Math.max(0, Number(e.target.value) || 0)))} className="mt-1 w-full px-3 py-3 bg-slate-50 border rounded-xl text-sm" />
+              </label>
+              <label className="text-xs font-semibold text-slate-600">Loan tenure (years)
+                <input type="number" min="1" max="40" step="1" value={loanYears} onChange={e => setLoanYears(Math.min(40, Math.max(1, Number(e.target.value) || 1)))} className="mt-1 w-full px-3 py-3 bg-slate-50 border rounded-xl text-sm" />
+              </label>
+            </div>
+            <div className="rounded-2xl bg-blue-50 border border-blue-100 p-5 space-y-3">
+              <p className="text-xs font-semibold text-blue-800">Estimated monthly EMI</p>
+              <p className="text-3xl font-extrabold text-blue-900">{formatINR(emi)}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-blue-100">
+                <div><p className="text-xs text-slate-600">Total interest payable</p><p className="text-lg font-bold text-slate-900">{formatINR(totalLoanInterest)}</p></div>
+                <div><p className="text-xs text-slate-600">Total amount payable</p><p className="text-lg font-bold text-slate-900">{formatINR(totalLoanPayment)}</p></div>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-500">This is an estimate using a fixed annual interest rate and monthly repayments. Actual lender charges, fees and rounding may differ.</p>
           </article>}
           {compoundTool && <article className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm space-y-6">
             <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><Percent className="w-5 h-5" /></div><div><h3 className="text-lg font-bold text-slate-900">{compoundTool.title}</h3><p className="text-xs text-slate-500">{compoundTool.description}</p></div></div>
