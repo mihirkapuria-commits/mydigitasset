@@ -910,7 +910,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                               </span>
                             </td>
                             <td className="p-4 capitalize font-semibold text-slate-700">
-                              {c.paymentStatus}
+                              {c.accountType === 'customer' ? c.paymentStatus : 'Free'}
                             </td>
                             <td className="p-4">
                               {c.telegramConnected ? (
