@@ -945,16 +945,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             <td className="p-4 text-right space-x-1.5">
                               {c.email !== 'mihirkapuria@gmail.com' && (
                                 <>
-                                  {c.subscriptionStatus !== 'active_paid' && (
-                                    <button
-                                      onClick={() => handleSetCustomerStatus(c.id, 'active_paid')}
-                                      className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded"
-                                      title="Manually Approve Subscription"
-                                    >
-                                      Approve
-                                    </button>
-                                  )}
-
                                   {c.subscriptionStatus !== 'stopped' && (
                                     <button
                                       onClick={() => handleSetCustomerStatus(c.id, 'stopped')}
