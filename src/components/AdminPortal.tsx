@@ -854,7 +854,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           </th>
                           <th className="p-4">Customer ID</th>
                           <th className="p-4">Account Type</th>
-                          <th className="p-4">Status</th>\n                          <th className="p-4">Name</th>
+                          <th className="p-4">Status</th>
+                          <th className="p-4">Name</th>
                           <th className="p-4">Email</th>
                           <th className="p-4">Mobile</th>
                           <th className="p-4">Category</th>
