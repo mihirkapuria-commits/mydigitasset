@@ -62,7 +62,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({ onNavigateHome }) => {
           <h2 className="text-3xl font-extrabold text-slate-900">{selected.title}</h2>
           <div className="flex items-center gap-2 text-xs text-slate-500"><Calendar className="w-4 h-4" />{dateLabel(selected)}</div>
           {placementsFor(selected).includes('blog-top') && <AdSenseSlot placementKey="blog-top" />}
-          <div className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap space-y-4">
+          <div className="text-sm text-black leading-relaxed whitespace-pre-wrap space-y-4">
             {paragraphs.map((paragraph, index) => <React.Fragment key={index}><p>{paragraph}</p>{index === 0 && placementsFor(selected).includes('blog-inline') && <AdSenseSlot placementKey="blog-inline" />}</React.Fragment>)}
           </div>
           {placementsFor(selected).includes('blog-bottom') && <AdSenseSlot placementKey="blog-bottom" />}
@@ -79,7 +79,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({ onNavigateHome }) => {
             <div className="space-y-4">
               {article.featuredImageUrl || article.featured_image_url ? <img src={article.featuredImageUrl || article.featured_image_url} alt="" className="w-full h-44 object-cover rounded-xl" /> : null}
               <h3 className="text-lg font-bold text-slate-900 leading-snug">{article.title}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{article.excerpt}</p>
+              <p className="text-xs text-black leading-relaxed">{article.excerpt}</p>
             </div>
             <div className="pt-5 mt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> MyDigitAsset</span><span className="font-mono">{dateLabel(article)}</span>
