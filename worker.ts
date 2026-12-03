@@ -1557,7 +1557,7 @@ var worker_default = {
               SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id = ar.user_id
             ) THEN 'Customer' ELSE 'User' END) = ?)
           ORDER BY COALESCE(ar.account_number, 2147483647), ar.user_id
-        `).bind(exportType, exportType).all();
+        `).bind(ADMIN_EMAIL, exportType, exportType).all();
         const columns = [
           ['Customer ID','customer_number'],['ID','id'],['Account Type','account_type'],['Lifecycle Status','lifecycle_status'],['First Name','first_name'],
           ['Surname','surname'],['Email','email'],['Country Code','country_code'],
