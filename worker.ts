@@ -1668,15 +1668,45 @@ var worker_default = {
         return json({ success: true, message: 'Account details updated.' });
       }
 
-      // Soft delete: keep permanent customer ID and financial history; revoke all access.
+      // Delete free-tier users permanently; retain only their reserved sequential account number.
+      // Paid customers continue to use the existing soft-delete path so financial history is preserved.
       const deleteCustomerMatch = url.pathname.match(/^\/api\/admin\/customers\/(\d+)$/);
       if (deleteCustomerMatch && method === 'DELETE') {
         const admin = await getAuthorizedAdmin(request, env);
         if (!admin) return json({ error: 'Administrator access required.' }, 403);
         const userId = Number(deleteCustomerMatch[1]);
-        const existing = await env.DB.prepare('SELECT id FROM users WHERE id=? AND lower(email)<>? LIMIT 1').bind(userId,ADMIN_EMAIL).first();
-        if (!existing) return json({ error:'Account not found.' },404);
+        const existing = await env.DB.prepare(`
+          SELECT u.id, ar.account_type,
+            EXISTS (SELECT 1 FROM payments p WHERE p.user_id=u.id AND lower(p.status) IN ('approved','verified')) AS has_paid_payment,
+            EXISTS (SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id=u.id) AS has_subscription
+          FROM users u
+          LEFT JOIN account_registry ar ON ar.user_id=u.id
+          WHERE u.id=? AND lower(u.email)<>? LIMIT 1
+        `).bind(userId,ADMIN_EMAIL).first();
+        if (!existing) return json({error:'Account not found.'},404);
         const now = new Date().toISOString();
+        const isPaidCustomer = existing.account_type === 'customer' ||
+          Number(existing.has_paid_payment) === 1 || Number(existing.has_subscription) === 1;
+
+        if (!isPaidCustomer) {
+          await env.DB.batch([
+            env.DB.prepare("INSERT OR IGNORE INTO account_registry (user_id, account_type, lifecycle_status) VALUES (?, 'user', 'deleted')").bind(userId),
+            env.DB.prepare("UPDATE account_registry SET account_type='user', lifecycle_status='deleted', transferred_to=NULL, updated_at=? WHERE user_id=?").bind(now,userId),
+            env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=?').bind(userId),
+            env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(String(userId)),
+            env.DB.prepare('DELETE FROM telegram_link_tokens WHERE user_id=?').bind(String(userId)),
+            env.DB.prepare('DELETE FROM telegram_verification_tokens WHERE user_id=?').bind(userId),
+            env.DB.prepare('DELETE FROM telegram_connections WHERE user_id=?').bind(userId),
+            env.DB.prepare('DELETE FROM category_access WHERE user_id=?').bind(userId),
+            env.DB.prepare('DELETE FROM customer_telegram_notification_log WHERE user_id=?').bind(userId),
+            env.DB.prepare('DELETE FROM payments WHERE user_id=?').bind(userId),
+            env.DB.prepare('DELETE FROM users WHERE id=?').bind(userId)
+          ]);
+          await env.DB.prepare('INSERT INTO audit_logs (timestamp,admin_email,action,details) VALUES (?,?,?,?)')
+            .bind(now,admin.email,'free_user_permanently_deleted','Free User account and associated personal/payment records permanently deleted; reserved account number retained for ID sequencing').run();
+          return json({success:true,message:'User permanently deleted. Personal data and access removed; the 7-digit ID will not be reused.'});
+        }
+
         await env.DB.batch([
           env.DB.prepare("UPDATE account_registry SET lifecycle_status='deleted',updated_at=? WHERE user_id=?").bind(now,userId),
           env.DB.prepare("UPDATE users SET status='stopped' WHERE id=?").bind(userId),
@@ -1688,8 +1718,8 @@ var worker_default = {
           env.DB.prepare('DELETE FROM category_access WHERE user_id=?').bind(userId)
         ]);
         await env.DB.prepare('INSERT INTO audit_logs (timestamp,admin_email,action,details) VALUES (?,?,?,?)')
-          .bind(now,admin.email,'account_deleted','Account ID '+userId+' marked Deleted; permanent customer ID and financial history retained').run();
-        return json({success:true,message:'Account marked Deleted. Access revoked; customer ID and history retained.'});
+          .bind(now,admin.email,'account_deleted','Paid Customer account marked Deleted; permanent customer ID and financial history retained').run();
+        return json({success:true,message:'Customer marked Deleted. Access revoked; customer ID and financial history retained.'});
       }
 
       const lifecycleMatch = url.pathname.match(/^\/api\/admin\/customers\/(\d+)\/lifecycle$/);
