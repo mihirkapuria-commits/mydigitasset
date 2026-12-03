@@ -1513,7 +1513,8 @@ var worker_default = {
                  u.first_name, u.surname, u.email, u.country_code, u.mobile_number,
                  COALESCE(mc.title, u.category, '') AS category, COALESCE(u.status, '') AS status,
                  COALESCE(u.created_at, ar.created_at) AS created_at, u.trial_expires_at,
-                 ar.account_number AS customer_number, COALESCE(ar.lifecycle_status, 'active') AS lifecycle_status,
+                 CASE WHEN ar.account_number IS NOT NULL THEN printf('%07d', ar.account_number) ELSE '' END AS customer_number,
+                 COALESCE(ar.lifecycle_status, 'active') AS lifecycle_status,
                  (SELECT MIN(sp.started_at) FROM customer_subscription_periods sp
                   WHERE sp.user_id = ar.user_id) AS paid_start,
                  (SELECT MAX(sp.expires_at) FROM customer_subscription_periods sp
