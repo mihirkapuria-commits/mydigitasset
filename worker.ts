@@ -1518,11 +1518,9 @@ var worker_default = {
                   WHERE sp.user_id = ar.user_id) AS paid_start,
                  (SELECT MAX(sp.expires_at) FROM customer_subscription_periods sp
                   WHERE sp.user_id = ar.user_id) AS paid_expiry,
-                 CASE WHEN ar.account_type = 'customer' OR EXISTS (
+                 CASE WHEN EXISTS (
                    SELECT 1 FROM payments p
                    WHERE p.user_id = ar.user_id AND lower(p.status) IN ('approved', 'verified')
-                 ) OR EXISTS (
-                   SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id = ar.user_id
                  ) THEN 'Customer' ELSE 'User' END AS account_type,
                  (SELECT lower(p.status) FROM payments p WHERE p.user_id = ar.user_id
                   ORDER BY p.rowid DESC LIMIT 1) AS payment_status,
@@ -1550,11 +1548,9 @@ var worker_default = {
           ) ar
           LEFT JOIN users u ON u.id = ar.user_id
           LEFT JOIN managed_categories mc ON mc.id = u.category
-          WHERE (? = '' OR (CASE WHEN ar.account_type = 'customer' OR EXISTS (
+          WHERE (? = '' OR (CASE WHEN EXISTS (
               SELECT 1 FROM payments p
               WHERE p.user_id = ar.user_id AND lower(p.status) IN ('approved', 'verified')
-            ) OR EXISTS (
-              SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id = ar.user_id
             ) THEN 'Customer' ELSE 'User' END) = ?)
           ORDER BY COALESCE(ar.account_number, 2147483647), ar.user_id
         `).bind(ADMIN_EMAIL, exportType, exportType).all();
