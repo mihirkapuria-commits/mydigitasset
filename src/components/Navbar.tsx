@@ -56,10 +56,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button onClick={() => onNavigate('utilities')} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'utilities' ? 'text-indigo-600 font-bold' : ''}`}>
             Utilities
           </button>
-          <button onClick={() => { onNavigate('home'); setTimeout(() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }), 100); }} className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+          <button onClick={() => { onNavigate('home'); setTimeout(() => { document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }); }, 100); }} className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 text-indigo-600 font-bold">
             How It Works
           </button>
-          <button onClick={() => { onNavigate('home'); setTimeout(() => document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }), 100); }} className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+          <button onClick={() => { onNavigate('home'); setTimeout(() => { document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }); }, 100); }} className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 text-indigo-600 font-bold">
             FAQ
           </button>
           <button onClick={() => onNavigate('contact')} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'contact' ? 'text-indigo-600 font-bold' : ''}`}>
