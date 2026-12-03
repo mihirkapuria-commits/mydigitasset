@@ -1154,6 +1154,23 @@ var worker_default = {
 
       await ensureTelegramTables(env);
       await ensureAccountRegistry(env);
+      await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS free_trial_registrations (
+          mobile_number TEXT PRIMARY KEY,
+          trial_count INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `).run();
+      await env.DB.prepare(`
+        INSERT OR IGNORE INTO free_trial_registrations (mobile_number, trial_count)
+        SELECT u.mobile_number, 1
+        FROM users u
+        LEFT JOIN account_registry ar ON ar.user_id=u.id
+        WHERE u.mobile_number IS NOT NULL AND u.mobile_number <> ''
+          AND COALESCE(ar.account_type, 'user') = 'user'
+          AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.user_id=u.id AND lower(p.status) IN ('approved','verified'))
+          AND NOT EXISTS (SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id=u.id)
+      `).run();
       await ensureBlogAdvertisingSettings(env);
 
       // ADMINISTRATOR GOOGLE OAUTH: start authorization with state + PKCE.
@@ -2853,22 +2870,49 @@ var worker_default = {
           Date.now() + 3 * 24 * 60 * 60 * 1000
         ).toISOString();
 
-        const insert = await env.DB.prepare(`
-          INSERT INTO users (
-            first_name, surname, email, country_code, mobile_number,
-            password, category, trial_expires_at, status, role
-          )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'trial', 'customer')
-        `).bind(
-          firstName,
-          surname,
-          email,
-          countryCode,
-          mobileNumber,
-          passwordHash,
-          category,
-          trialExpires
-        ).run();
+        // Each mobile number may receive at most three free trials in total.
+        // This counter survives account deletion and email changes.
+        const trialReservation = await env.DB.prepare(`
+          INSERT INTO free_trial_registrations (mobile_number, trial_count, updated_at)
+          VALUES (?, 1, ?)
+          ON CONFLICT(mobile_number) DO UPDATE SET
+            trial_count = free_trial_registrations.trial_count + 1,
+            updated_at = excluded.updated_at
+          WHERE free_trial_registrations.trial_count < 3
+          RETURNING trial_count
+        `).bind(mobileNumber, new Date().toISOString()).first();
+
+        if (!trialReservation) {
+          return json({ error: 'The free trial limit of three registrations has been reached for this mobile number. Please choose a paid subscription to continue.' }, 403);
+        }
+
+        let insert;
+        try {
+          insert = await env.DB.prepare(`
+            INSERT INTO users (
+              first_name, surname, email, country_code, mobile_number,
+              password, category, trial_expires_at, status, role
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'trial', 'customer')
+          `).bind(
+            firstName,
+            surname,
+            email,
+            countryCode,
+            mobileNumber,
+            passwordHash,
+            category,
+            trialExpires
+          ).run();
+        } catch (registrationError) {
+          await env.DB.prepare(`
+            UPDATE free_trial_registrations
+            SET trial_count = CASE WHEN trial_count > 0 THEN trial_count - 1 ELSE 0 END,
+                updated_at = ?
+            WHERE mobile_number = ?
+          `).bind(new Date().toISOString(), mobileNumber).run();
+          throw registrationError;
+        }
 
         const userId = insert.meta.last_row_id;
         const identity = await registerAccountNumber(env, userId, 'user');
