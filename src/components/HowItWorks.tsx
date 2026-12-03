@@ -9,8 +9,25 @@ export const HowItWorks: React.FC = () => {
     let active = true;
     fetch('/api/site-content/how-it-works')
       .then(r => r.ok ? r.json() : [])
-      .then(data => { if (active) setSteps(Array.isArray(data) ? data : []); })
-      .catch(() => { if (active) setSteps([]); });
+      .then(data => {
+        if (active) {
+          const list = Array.isArray(data) && data.length > 0 ? data : [
+            { id: 'h1', title: 'Select Your Preferred Industry Category', summary: 'Choose from 15 high-focus professional news categories including India Startups, Banking & FinTech, Real Estate, IT & AI, and Marketing.', body: 'Choose from 15 high-focus professional news categories including India Startups, Banking & FinTech, Real Estate, IT & AI, and Marketing.' },
+            { id: 'h2', title: 'Start Your 3-Day Free Trial', summary: 'Get instant access to your chosen channel with zero upfront payment. Explore daily intelligence risk-free.', body: 'Get instant access to your chosen channel with zero upfront payment. Explore daily intelligence risk-free.' },
+            { id: 'h3', title: 'Receive Curated Daily News on Telegram', summary: 'Every day at 06:15 IST, receive exactly 10 concise, high-value news items directly inside your dedicated Telegram channel.', body: 'Every day at 06:15 IST, receive exactly 10 concise, high-value news items directly inside your dedicated Telegram channel.' }
+          ];
+          setSteps(list);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSteps([
+            { id: 'h1', title: 'Select Your Preferred Industry Category', summary: 'Choose from 15 high-focus professional news categories including India Startups, Banking & FinTech, Real Estate, IT & AI, and Marketing.', body: 'Choose from 15 high-focus professional news categories including India Startups, Banking & FinTech, Real Estate, IT & AI, and Marketing.' },
+            { id: 'h2', title: 'Start Your 3-Day Free Trial', summary: 'Get instant access to your chosen channel with zero upfront payment. Explore daily intelligence risk-free.', body: 'Get instant access to your chosen channel with zero upfront payment. Explore daily intelligence risk-free.' },
+            { id: 'h3', title: 'Receive Curated Daily News on Telegram', summary: 'Every day at 06:15 IST, receive exactly 10 concise, high-value news items directly inside your dedicated Telegram channel.', body: 'Every day at 06:15 IST, receive exactly 10 concise, high-value news items directly inside your dedicated Telegram channel.' }
+          ]);
+        }
+      });
     return () => { active = false; };
   }, []);
 

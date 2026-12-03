@@ -9,8 +9,27 @@ export const FAQSection: React.FC = () => {
     let active = true;
     fetch('/api/site-content/faq')
       .then(r => r.ok ? r.json() : [])
-      .then(data => { if (active) setFaqs(Array.isArray(data) ? data : []); })
-      .catch(() => { if (active) setFaqs([]); });
+      .then(data => {
+        if (active) {
+          const list = Array.isArray(data) && data.length > 0 ? data : [
+            { id: 'f1', title: 'What is MyDigitAsset?', summary: 'MyDigitAsset delivers curated, high-value professional news digests tailored for Indian industries, startups, and business professionals directly through Telegram.', body: 'MyDigitAsset delivers curated, high-value professional news digests tailored for Indian industries, startups, and business professionals directly through Telegram.' },
+            { id: 'f2', title: 'How does the 3-day free trial work?', subtitle: '', summary: 'You can select any news category and start your 3-day trial immediately with zero upfront payment. You will receive daily news briefings in your Telegram channel during the trial period.', body: 'You can select any news category and start your 3-day trial immediately with zero upfront payment. You will receive daily news briefings in your Telegram channel during the trial period.' },
+            { id: 'f3', title: 'How do I connect my Telegram channel?', summary: 'After signing up, you are provided with a secure Telegram connection guide and instant invitation link to join your category news channel.', body: 'After signing up, you are provided with a secure Telegram connection guide and instant invitation link to join your category news channel.' },
+            { id: 'f4', title: 'What is included in the annual subscription?', summary: 'The annual subscription provides 365 days of uninterrupted daily intelligence briefings delivered every morning at 06:15 IST.', body: 'The annual subscription provides 365 days of uninterrupted daily intelligence briefings delivered every morning at 06:15 IST.' }
+          ];
+          setFaqs(list);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setFaqs([
+            { id: 'f1', title: 'What is MyDigitAsset?', summary: 'MyDigitAsset delivers curated, high-value professional news digests tailored for Indian industries, startups, and business professionals directly through Telegram.', body: 'MyDigitAsset delivers curated, high-value professional news digests tailored for Indian industries, startups, and business professionals directly through Telegram.' },
+            { id: 'f2', title: 'How does the 3-day free trial work?', summary: 'You can select any news category and start your 3-day trial immediately with zero upfront payment. You will receive daily news briefings in your Telegram channel during the trial period.', body: 'You can select any news category and start your 3-day trial immediately with zero upfront payment. You will receive daily news briefings in your Telegram channel during the trial period.' },
+            { id: 'f3', title: 'How do I connect my Telegram channel?', summary: 'After signing up, you are provided with a secure Telegram connection guide and instant invitation link to join your category news channel.', body: 'After signing up, you are provided with a secure Telegram connection guide and instant invitation link to join your category news channel.' },
+            { id: 'f4', title: 'What is included in the annual subscription?', summary: 'The annual subscription provides 365 days of uninterrupted daily intelligence briefings delivered every morning at 06:15 IST.', body: 'The annual subscription provides 365 days of uninterrupted daily intelligence briefings delivered every morning at 06:15 IST.' }
+          ]);
+        }
+      });
     return () => { active = false; };
   }, []);
 
