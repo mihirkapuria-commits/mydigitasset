@@ -1509,36 +1509,39 @@ var worker_default = {
         const exportType = url.searchParams.get('type') === 'customers' ? 'Customer' :
           (url.searchParams.get('type') === 'users' ? 'User' : '');
         const result = await env.DB.prepare(`
-          SELECT u.id, u.first_name, u.surname, u.email, u.country_code, u.mobile_number,
-                 COALESCE(mc.title, u.category) AS category, u.status, u.created_at, u.trial_expires_at,
-                 ar.account_number AS customer_number, ar.lifecycle_status,
+          SELECT COALESCE(u.id, ar.user_id) AS id,
+                 u.first_name, u.surname, u.email, u.country_code, u.mobile_number,
+                 COALESCE(mc.title, u.category, '') AS category, COALESCE(u.status, '') AS status,
+                 COALESCE(u.created_at, ar.created_at) AS created_at, u.trial_expires_at,
+                 ar.account_number AS customer_number, COALESCE(ar.lifecycle_status, 'active') AS lifecycle_status,
                  (SELECT MIN(sp.started_at) FROM customer_subscription_periods sp
-                  WHERE sp.user_id = u.id) AS paid_start,
+                  WHERE sp.user_id = ar.user_id) AS paid_start,
                  (SELECT MAX(sp.expires_at) FROM customer_subscription_periods sp
-                  WHERE sp.user_id = u.id) AS paid_expiry,
-                 CASE WHEN EXISTS (
+                  WHERE sp.user_id = ar.user_id) AS paid_expiry,
+                 CASE WHEN ar.account_type = 'customer' OR EXISTS (
                    SELECT 1 FROM payments p
-                   WHERE p.user_id = u.id AND lower(p.status) IN ('approved', 'verified')
+                   WHERE p.user_id = ar.user_id AND lower(p.status) IN ('approved', 'verified')
+                 ) OR EXISTS (
+                   SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id = ar.user_id
                  ) THEN 'Customer' ELSE 'User' END AS account_type,
-                 (SELECT lower(p.status) FROM payments p WHERE p.user_id = u.id
+                 (SELECT lower(p.status) FROM payments p WHERE p.user_id = ar.user_id
                   ORDER BY p.rowid DESC LIMIT 1) AS payment_status,
                  (SELECT MAX(sp.expires_at) FROM customer_subscription_periods sp
-                  WHERE sp.user_id = u.id) AS subscription_expires_at,
+                  WHERE sp.user_id = ar.user_id) AS subscription_expires_at,
                  CASE WHEN EXISTS (
-                   SELECT 1 FROM telegram_connections tc WHERE tc.user_id = u.id
+                   SELECT 1 FROM telegram_connections tc WHERE tc.user_id = ar.user_id
                  ) THEN 'Connected' ELSE 'Not connected' END AS telegram_status
-          FROM users u
+          FROM account_registry ar
+          LEFT JOIN users u ON u.id = ar.user_id
           LEFT JOIN managed_categories mc ON mc.id = u.category
-          LEFT JOIN account_registry ar ON ar.user_id = u.id
-          WHERE lower(u.email) <> ?
-            AND (? = '' OR (CASE WHEN EXISTS (
+          WHERE (? = '' OR (CASE WHEN ar.account_type = 'customer' OR EXISTS (
               SELECT 1 FROM payments p
-              WHERE p.user_id = u.id AND lower(p.status) IN ('approved', 'verified')
+              WHERE p.user_id = ar.user_id AND lower(p.status) IN ('approved', 'verified')
             ) OR EXISTS (
-              SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id = u.id
+              SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id = ar.user_id
             ) THEN 'Customer' ELSE 'User' END) = ?)
-          ORDER BY u.id ASC
-        `).bind(ADMIN_EMAIL, exportType, exportType).all();
+          ORDER BY ar.account_number ASC
+        `).bind(exportType, exportType).all();
         const columns = [
           ['Customer ID','customer_number'],['ID','id'],['Account Type','account_type'],['Lifecycle Status','lifecycle_status'],['First Name','first_name'],
           ['Surname','surname'],['Email','email'],['Country Code','country_code'],
