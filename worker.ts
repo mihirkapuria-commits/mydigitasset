@@ -1531,7 +1531,23 @@ var worker_default = {
                  CASE WHEN EXISTS (
                    SELECT 1 FROM telegram_connections tc WHERE tc.user_id = ar.user_id
                  ) THEN 'Connected' ELSE 'Not connected' END AS telegram_status
-          FROM account_registry ar
+          FROM (
+            SELECT ar.user_id, ar.account_number, ar.account_type, ar.lifecycle_status,
+                   ar.transferred_to, ar.created_at
+            FROM account_registry ar
+            UNION ALL
+            SELECT u.id AS user_id, NULL AS account_number,
+                   CASE WHEN EXISTS (
+                     SELECT 1 FROM payments p
+                     WHERE p.user_id = u.id AND lower(p.status) IN ('approved', 'verified')
+                   ) OR EXISTS (
+                     SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id = u.id
+                   ) THEN 'customer' ELSE 'user' END AS account_type,
+                   'active' AS lifecycle_status, NULL AS transferred_to, u.created_at
+            FROM users u
+            WHERE lower(u.email) <> ?
+              AND NOT EXISTS (SELECT 1 FROM account_registry ar WHERE ar.user_id = u.id)
+          ) ar
           LEFT JOIN users u ON u.id = ar.user_id
           LEFT JOIN managed_categories mc ON mc.id = u.category
           WHERE (? = '' OR (CASE WHEN ar.account_type = 'customer' OR EXISTS (
@@ -1540,7 +1556,7 @@ var worker_default = {
             ) OR EXISTS (
               SELECT 1 FROM customer_subscription_periods sp WHERE sp.user_id = ar.user_id
             ) THEN 'Customer' ELSE 'User' END) = ?)
-          ORDER BY ar.account_number ASC
+          ORDER BY COALESCE(ar.account_number, 2147483647), ar.user_id
         `).bind(exportType, exportType).all();
         const columns = [
           ['Customer ID','customer_number'],['ID','id'],['Account Type','account_type'],['Lifecycle Status','lifecycle_status'],['First Name','first_name'],
