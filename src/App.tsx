@@ -148,7 +148,10 @@ export default function App() {
         }}
         onLogout={handleLogout}
         currentView={currentView}
-        onNavigate={(view) => setCurrentView(view)}
+        onNavigate={(view) => {
+          setCurrentView(view);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
       <main className="flex-grow">
@@ -247,7 +250,10 @@ export default function App() {
         )}
       </main>
 
-      <Footer onNavigate={(view) => setCurrentView(view)} />
+      <Footer onNavigate={(view) => {
+        setCurrentView(view);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }} />
 
       <AuthModal
         isOpen={isAuthOpen}
