@@ -45,6 +45,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [newsTestResult, setNewsTestResult] = useState<any>(null);
   const [newsTestSummary, setNewsTestSummary] = useState('');
 
+  const [categoryPicker, setCategoryPicker] = useState<{
+    mode: 'create' | 'edit';
+    accountType?: 'user' | 'customer';
+    accountId?: string;
+    fields: { firstName: string; surname: string; email: string; mobileNumber: string };
+    category: string;
+  } | null>(null);
+
 
 
   // Pricing settings
@@ -311,21 +319,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (!email?.trim()) return;
     const mobileNumber = prompt('10-digit Indian mobile number');
     if (!mobileNumber?.trim()) return;
-    const category = prompt('Category ID (for example: startup, real-estate, stock-market)');
-    if (!category?.trim()) return;
-    try {
-      const res = await fetch('/api/admin/customers', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ firstName, surname, email, mobileNumber, category, accountType })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not create account.');
-      alert(data.message || 'Account created.');
-      await fetchAdminData();
-    } catch (err: any) {
-      alert(err.message);
+    if (categories.length === 0) {
+      alert('No news categories are available. Please add a category first.');
+      return;
     }
+    setCategoryPicker({
+      mode: 'create',
+      accountType,
+      fields: { firstName, surname, email, mobileNumber },
+      category: categories[0].id
+    });
   };
 
   const handleEditAccount = async (account: User) => {
@@ -337,17 +340,38 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (email === null) return;
     const mobileNumber = prompt('10-digit Indian mobile number', account.mobileNumber || '');
     if (mobileNumber === null) return;
-    const category = prompt('Category ID', account.category);
-    if (category === null) return;
+    if (categories.length === 0) {
+      alert('No news categories are available. Please add a category first.');
+      return;
+    }
+    setCategoryPicker({
+      mode: 'edit',
+      accountId: account.id,
+      fields: { firstName, surname, email, mobileNumber },
+      category: categories.find(item => item.id === account.category)?.id || categories[0].id
+    });
+  };
+
+  const handleSaveCategorySelection = async () => {
+    if (!categoryPicker) return;
+    const selection = categoryPicker;
+    const endpoint = selection.mode === 'create'
+      ? '/api/admin/customers'
+      : `/api/admin/customers/${selection.accountId}`;
     try {
-      const res = await fetch(`/api/admin/customers/${account.id}`, {
-        method: 'PUT',
+      const res = await fetch(endpoint, {
+        method: selection.mode === 'create' ? 'POST' : 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ firstName, surname, email, mobileNumber, category })
+        body: JSON.stringify({
+          ...selection.fields,
+          category: selection.category,
+          ...(selection.mode === 'create' ? { accountType: selection.accountType } : {})
+        })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not update account.');
-      alert(data.message || 'Account updated.');
+      if (!res.ok) throw new Error(data.error || (selection.mode === 'create' ? 'Could not create account.' : 'Could not update account.'));
+      setCategoryPicker(null);
+      alert(data.message || (selection.mode === 'create' ? 'Account created.' : 'Account updated.'));
       await fetchAdminData();
     } catch (err: any) {
       alert(err.message);
@@ -1137,6 +1161,47 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </>
           )
         )}
+      {categoryPicker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 className="text-lg font-bold text-slate-900">
+              {categoryPicker.mode === 'create' ? 'Select news category' : 'Change news category'}
+            </h3>
+            <p className="mt-2 text-sm text-slate-600">
+              Choose a category by its name. MyDigitAsset will save the matching Category ID automatically.
+            </p>
+            <label htmlFor="account-category-select" className="mt-5 block text-sm font-semibold text-slate-700">
+              News category
+            </label>
+            <select
+              id="account-category-select"
+              value={categoryPicker.category}
+              onChange={event => setCategoryPicker(current => current ? { ...current, category: event.target.value } : current)}
+              className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            >
+              {categories.map(category => (
+                <option key={category.id} value={category.id}>{category.title}</option>
+              ))}
+            </select>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setCategoryPicker(null)}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveCategorySelection}
+                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                {categoryPicker.mode === 'create' ? 'Create account' : 'Save changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );
