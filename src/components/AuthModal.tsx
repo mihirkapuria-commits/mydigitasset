@@ -323,9 +323,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type="text"
                       required
                       value={firstName}
-                      onChange={e => setFirstName(e.target.value)}
-                      placeholder="First name"
-                      className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-900"
+                      onChange={e => setFirstName(e.target.value.toUpperCase())}
+                      placeholder="FIRST NAME"
+                      className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-slate-900 uppercase"
                     />
                   </div>
                 </div>
@@ -339,9 +339,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type="text"
                       required
                       value={surname}
-                      onChange={e => setSurname(e.target.value)}
-                      placeholder="Surname"
-                      className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-900"
+                      onChange={e => setSurname(e.target.value.toUpperCase())}
+                      placeholder="SURNAME"
+                      className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-slate-900 uppercase"
                     />
                   </div>
                 </div>
@@ -358,11 +358,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   type="email"
                   required
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="you@domain.com"
-                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-900"
+                  onChange={e => setEmail(e.target.value.toUpperCase())}
+                  placeholder="YOU@DOMAIN.COM"
+                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-slate-900 uppercase"
                 />
               </div>
+              <p className="text-[11px] text-slate-500 mt-1 font-medium">
+                Note: Personal data (First Name, Surname, and Email) will always be stored and displayed in capital letters.
+              </p>
             </div>
 
             {(mode === 'register' || mode === 'recover') && (
