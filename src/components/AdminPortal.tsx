@@ -864,7 +864,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           <th className="p-4">Telegram</th>
                           <th className="p-4">Trial Start Date</th>
                           <th className="p-4">Trial Expiry Date</th>
-                          <th className="p-4">Paid Start Date</th>
+{activeTab === 'customers' && <th className="p-4">Paid Start Date</th>}
                           {activeTab === 'customers' && <th className="p-4">Paid Expiry Date</th>}
                           <th className="p-4 text-right">Admin Actions</th>
                         </tr>
@@ -933,11 +933,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                 ? new Date(c.trialExpiry).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })
                                 : '0'}
                             </td>
+{activeTab === 'customers' && (
                             <td className="p-4 font-mono text-slate-500">
                               {c.paidStart && c.paidStart !== '0'
                                 ? new Date(c.paidStart).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })
                                 : '0'}
                             </td>
+                            )}
                             {activeTab === 'customers' && <td className="p-4 font-mono text-slate-500">
                               {c.paidExpiry && c.paidExpiry !== '0'
                                 ? new Date(c.paidExpiry).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })
