@@ -864,7 +864,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           <th className="p-4">Trial Start Date</th>
                           <th className="p-4">Trial Expiry Date</th>
                           <th className="p-4">Paid Start Date</th>
-                          <th className="p-4">Paid Expiry Date</th>
+                          {activeTab === 'customers' && <th className="p-4">Paid Expiry Date</th>}
                           <th className="p-4 text-right">Admin Actions</th>
                         </tr>
                       </thead>
@@ -937,13 +937,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                 ? new Date(c.paidStart).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })
                                 : '0'}
                             </td>
-                            <td className="p-4 font-mono text-slate-500">
+                            {activeTab === 'customers' && <td className="p-4 font-mono text-slate-500">
                               {c.paidExpiry && c.paidExpiry !== '0'
                                 ? new Date(c.paidExpiry).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })
                                 : '0'}
-                            </td>
+                            </td>}
                             <td className="p-4 text-right space-x-1.5">
-                              {c.email !== 'mihirkapuria@gmail.com' && (
+                              {c.email !== 'mihirkapuria@gmail.com' && (c.lifecycleStatus || 'active') !== 'deleted' ? (
                                 <>
                                   {c.subscriptionStatus !== 'stopped' && (
                                     <button
@@ -982,7 +982,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                     Delete
                                   </button>}
                                 </>
-                              )}
+                              ) : (c.lifecycleStatus || 'active') === 'deleted' ? (
+                                <span className="text-red-600 font-semibold">Deleted — no actions available</span>
+                              ) : null}
                             </td>
                           </tr>
                         ))}
