@@ -66,7 +66,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 pt-12 mt-12 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500">
+      <div className="max-w-7xl mx-auto px-6 pt-10 mt-10 border-t border-slate-900 text-[11px] text-slate-400 leading-relaxed space-y-3">
+        <p>
+          You are bound by our Terms of Service and Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 (as updated from time to time), issued by Ministry of Information and Technology, Government of India.
+        </p>
+        <p>
+          By using our website and Telegram Channels you agree that we may terminate your access without any notice or reason if found violating our terms of service or any laws including non-refundable payments if it is non-acceptable behavior on our website and/or Telegram or found violating any laws. We may respond to any misuse or harmful conduct. By following these guidelines, you contribute to a safe, respectful and positive community where everyone can enjoy their experience on our website and Telegram Channels.
+        </p>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-6 pt-6 mt-6 border-t border-slate-900/50 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500">
         <p>© {new Date().getFullYear()} MyDigitAsset (mydigitasset.com). All rights reserved.</p>
         <p className="mt-2 sm:mt-0">Designed for reliability, simplicity, and data privacy.</p>
       </div>
