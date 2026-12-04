@@ -31,7 +31,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   categories
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'users' | 'customers' | 'payments' | 'audit' | 'pricing' | 'marketing' | 'website'
+    'users' | 'customers' | 'payments' | 'payment-settings' | 'audit' | 'pricing' | 'marketing' | 'website'
   >('users');
 
   const [customers, setCustomers] = useState<User[]>([]);
@@ -71,6 +71,87 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [launchOfferSaving, setLaunchOfferSaving] = useState(false);
   const [launchOfferError, setLaunchOfferError] = useState('');
   const [launchOfferMessage, setLaunchOfferMessage] = useState('');
+
+  const [paymentSettings, setPaymentSettings] = useState({
+    accountName: '', accountNumber: '', bankName: '', upiId: '', upiQrCode: ''
+  });
+  const [paymentSettingsLoading, setPaymentSettingsLoading] = useState(false);
+  const [paymentSettingsSaving, setPaymentSettingsSaving] = useState(false);
+  const [paymentSettingsError, setPaymentSettingsError] = useState('');
+  const [paymentSettingsMessage, setPaymentSettingsMessage] = useState('');
+
+  const fetchPaymentSettings = async () => {
+    setPaymentSettingsLoading(true);
+    setPaymentSettingsError('');
+    try {
+      const response = await fetch('/api/admin/payment-settings', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load payment settings.');
+      setPaymentSettings({
+        accountName: data.accountName || '',
+        accountNumber: data.accountNumber || '',
+        bankName: data.bankName || '',
+        upiId: data.upiId || '',
+        upiQrCode: data.upiQrCode || ''
+      });
+    } catch (err: any) {
+      setPaymentSettingsError(err.message || 'Unable to load payment settings.');
+    } finally {
+      setPaymentSettingsLoading(false);
+    }
+  };
+
+  const handleQrImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setPaymentSettingsError('Please choose a PNG, JPG or WEBP image.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 512 * 1024) {
+      setPaymentSettingsError('The QR image must be 512 KB or smaller.');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPaymentSettings(current => ({
+        ...current,
+        upiQrCode: String(reader.result || '')
+      }));
+      setPaymentSettingsError('');
+      setPaymentSettingsMessage('QR image selected. Click Save Payment Settings to apply it.');
+    };
+    reader.onerror = () => setPaymentSettingsError('Unable to read the selected QR image.');
+    reader.readAsDataURL(file);
+  };
+
+  const handleSavePaymentSettings = async () => {
+    setPaymentSettingsSaving(true);
+    setPaymentSettingsError('');
+    setPaymentSettingsMessage('');
+    try {
+      const response = await fetch('/api/admin/payment-settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(paymentSettings)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to save payment settings.');
+      setPaymentSettings(data);
+      setPaymentSettingsMessage('Payment details and UPI QR code have been saved.');
+    } catch (err: any) {
+      setPaymentSettingsError(err.message || 'Unable to save payment settings.');
+    } finally {
+      setPaymentSettingsSaving(false);
+    }
+  };
 
   const fetchAdminData = async () => {
     setLoading(true);
@@ -161,6 +242,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     fetchAdminData();
     fetchPricing();
     fetchLaunchOffer();
+    fetchPaymentSettings();
   }, [token]);
 
   const handleActivateLaunchOffer = async () => {
@@ -539,11 +621,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </h2>
 
         <p className="text-sm text-slate-600">
-          The authorized administrator account is
-          <strong className="text-slate-900">
-            {' '}mihirkapuria@gmail.com
-          </strong>.
-          Your current account does not have administrative privileges.
+          This account does not have administrative privileges. Please sign in with the authorized administrator account.
         </p>
       </div>
     );
@@ -566,10 +644,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </h1>
 
             <p className="text-sm text-slate-400">
-              Verified Administrator:
-              <strong className="text-white">
-                {' '}{currentUser.email}
-              </strong>
+              Verified Administrator
             </p>
           </div>
 
@@ -635,6 +710,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </button>
 
               <button
+                onClick={() => setActiveTab('payment-settings')}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 ${
+                  activeTab === 'payment-settings'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <CreditCard className="w-4 h-4" />
+                Payment Settings
+              </button>
+
+              <button
                 onClick={() => setActiveTab('audit')}
                 className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 ${
                   activeTab === 'audit'
@@ -695,7 +782,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </div>
         </div>
 
-        {error && activeTab !== 'pricing' && (
+        {error && activeTab !== 'pricing' && activeTab !== 'payment-settings' && (
           <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
             {error}
           </div>
@@ -712,6 +799,78 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             {newsTestResult?.status === 'failed' && newsTestResult.error && (
               <p className="text-xs text-red-700">{newsTestResult.error}</p>
             )}
+          </div>
+        )}
+
+        {/* PAYMENT SETTINGS TAB */}
+        {activeTab === 'payment-settings' && (
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100">
+              <h3 className="text-lg font-bold text-slate-900">UPI & Bank Payment Settings</h3>
+              <p className="text-xs text-slate-500 mt-2">
+                Update the payment details shown to customers. Uploading a new QR image replaces the existing one.
+              </p>
+            </div>
+            <div className="p-6 md:p-8 max-w-2xl space-y-5">
+              {paymentSettingsLoading && <p className="text-sm text-slate-500">Loading payment settings...</p>}
+              {paymentSettingsError && <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{paymentSettingsError}</div>}
+              {paymentSettingsMessage && <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm"><CheckCircle2 className="w-4 h-4 inline mr-2" />{paymentSettingsMessage}</div>}
+              {!paymentSettingsLoading && (
+                <>
+                  {([
+                    ['accountName', 'Account holder name'],
+                    ['accountNumber', 'Bank account number'],
+                    ['bankName', 'Bank name'],
+                    ['upiId', 'UPI ID']
+                  ] as const).map(([key, label]) => (
+                    <div key={key}>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">{label}</label>
+                      <input
+                        type="text"
+                        value={paymentSettings[key]}
+                        onChange={event => setPaymentSettings(current => ({ ...current, [key]: event.target.value }))}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-slate-900"
+                      />
+                    </div>
+                  ))}
+                  <div className="border-t border-slate-200 pt-5 space-y-3">
+                    <div>
+                      <h4 className="font-bold text-slate-900">UPI QR Code</h4>
+                      <p className="text-xs text-slate-500 mt-1">Upload a clear PNG, JPG or WEBP QR image (maximum 512 KB).</p>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleQrImageChange}
+                      className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+                    />
+                    {paymentSettings.upiQrCode && (
+                      <div className="flex flex-wrap items-start gap-4">
+                        <img src={paymentSettings.upiQrCode} alt="Current UPI QR code" className="w-44 h-44 object-contain rounded-xl border border-slate-200 bg-white p-2" />
+                        <button
+                          type="button"
+                          onClick={() => setPaymentSettings(current => ({ ...current, upiQrCode: '' }))}
+                          className="px-3 py-2 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
+                        >
+                          Remove QR Code
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSavePaymentSettings}
+                    disabled={paymentSettingsSaving || (!paymentSettings.upiId.trim() && !paymentSettings.upiQrCode)}
+                    className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition-colors text-sm disabled:opacity-50"
+                  >
+                    {paymentSettingsSaving ? 'Saving...' : 'Save Payment Settings'}
+                  </button>
+                  <p className="text-xs text-slate-500">
+                    Customers will see the saved UPI ID and QR code in the payment window. The QR image is stored with the website settings and can be replaced here at any time.
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         )}
 
