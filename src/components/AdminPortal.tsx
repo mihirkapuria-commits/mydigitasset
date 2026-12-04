@@ -63,6 +63,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [pricingSaving, setPricingSaving] = useState(false);
   const [pricingError, setPricingError] = useState('');
   const [pricingMessage, setPricingMessage] = useState('');
+  const [introMonthlyPriceInput, setIntroMonthlyPriceInput] = useState('21');
+  const [launchOffer, setLaunchOffer] = useState<any>(null);
+  const [launchOfferLoading, setLaunchOfferLoading] = useState(false);
+  const [launchOfferSaving, setLaunchOfferSaving] = useState(false);
+  const [launchOfferError, setLaunchOfferError] = useState('');
+  const [launchOfferMessage, setLaunchOfferMessage] = useState('');
 
   const fetchAdminData = async () => {
     setLoading(true);
@@ -121,6 +127,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
       setPricing(data);
       setMonthlyPriceInput(String(data.monthlyPrice));
+      setIntroMonthlyPriceInput(String(data.introMonthlyPrice ?? 21));
       setGstRateInput(String(data.gstRate));
     } catch (err: any) {
       setPricingError(
@@ -131,10 +138,49 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
+  const fetchLaunchOffer = async () => {
+    setLaunchOfferLoading(true);
+    setLaunchOfferError('');
+    try {
+      const response = await fetch('/api/admin/launch-offer', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load Launch Mode status.');
+      setLaunchOffer(data);
+    } catch (err: any) {
+      setLaunchOfferError(err.message || 'Unable to load Launch Mode status.');
+    } finally {
+      setLaunchOfferLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchAdminData();
     fetchPricing();
+    fetchLaunchOffer();
   }, [token]);
+
+  const handleActivateLaunchOffer = async () => {
+    if (!window.confirm('Activate Go Live now? Only successful public registrations from this point onward will count. This action cannot be reversed.')) return;
+    setLaunchOfferSaving(true);
+    setLaunchOfferError('');
+    setLaunchOfferMessage('');
+    try {
+      const response = await fetch('/api/admin/launch-offer', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to activate Go Live.');
+      setLaunchOffer(data);
+      setLaunchOfferMessage('Go Live has been activated. The first qualifying public registration will now count as 1 of 100.');
+    } catch (err: any) {
+      setLaunchOfferError(err.message || 'Unable to activate Go Live.');
+    } finally {
+      setLaunchOfferSaving(false);
+    }
+  };
 
   const handleSavePricing = async () => {
     setPricingError('');
@@ -164,6 +210,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         },
         body: JSON.stringify({
           monthlyPrice,
+          introMonthlyPrice: Number(introMonthlyPriceInput),
           gstRate
         })
       });
@@ -721,6 +768,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
+                      Introductory monthly price per category (₹) — first 100
+                    </label>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={introMonthlyPriceInput}
+                      onChange={e => setIntroMonthlyPriceInput(e.target.value)}
+                      className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-slate-900"
+                    />
+                    <p className="text-xs text-slate-500 mt-1">
+                      Introductory price: ₹{pricing.introMonthlyPrice.toFixed(2)} per month, before GST.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">
                       GST rate (%)
                     </label>
 
@@ -791,12 +855,53 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </p>
               )}
 
+              <div className="mt-8 border-t border-slate-200 pt-6 space-y-4">
+                <div>
+                  <h4 className="text-base font-bold text-slate-900">Launch Mode — First 100 Registrations</h4>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Test registrations before Go Live do not count. After activation, every successful public free-trial registration counts. Admin-created accounts do not count.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-slate-700">Launch status</span>
+                    <span className={`text-xs font-bold rounded-full px-3 py-1 ${launchOffer?.live ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                      {launchOfferLoading ? 'Checking...' : launchOffer?.live ? 'LIVE' : 'TEST MODE'}
+                    </span>
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900">
+                    {launchOffer?.count || 0} / 100
+                    <span className="text-sm font-medium text-slate-500 ml-2">qualifying registrations</span>
+                  </div>
+                  {launchOffer?.activatedAt && (
+                    <p className="text-xs text-slate-500">Activated: {new Date(launchOffer.activatedAt).toLocaleString()}</p>
+                  )}
+                  {launchOffer?.alertSentAt && (
+                    <p className="text-xs text-emerald-700 font-semibold">The 100th-registration Telegram alert has been sent.</p>
+                  )}
+                  {launchOfferError && <p className="text-sm text-red-700">{launchOfferError}</p>}
+                  {launchOfferMessage && <p className="text-sm text-emerald-700">{launchOfferMessage}</p>}
+                  {!launchOffer?.live && (
+                    <button
+                      onClick={handleActivateLaunchOffer}
+                      disabled={launchOfferSaving || launchOfferLoading || pricingSaving || !pricing}
+                      className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold disabled:opacity-50"
+                    >
+                      {launchOfferSaving ? 'Activating...' : 'Go Live — Start Counting First 100'}
+                    </button>
+                  )}
+                  {launchOffer?.live && (
+                    <p className="text-xs text-slate-600">Go Live is permanent and cannot be reset from the dashboard.</p>
+                  )}
+                </div>
+              </div>
+
               <button
-                onClick={fetchPricing}
-                disabled={pricingLoading || pricingSaving}
+                onClick={() => { fetchPricing(); fetchLaunchOffer(); }}
+                disabled={pricingLoading || pricingSaving || launchOfferLoading}
                 className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 disabled:opacity-50"
               >
-                Refresh pricing settings
+                Refresh pricing and launch status
               </button>
             </div>
           </div>
