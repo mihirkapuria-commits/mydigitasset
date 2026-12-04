@@ -14,6 +14,7 @@ interface PaymentSettings {
   accountNumber: string;
   bankName: string;
   upiId: string;
+  upiQrCode: string;
   monthlyPrice: number;
   annualBasePrice: number;
   gstRate: number;
@@ -100,6 +101,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             accountNumber: data.accountNumber || '',
             bankName: data.bankName || '',
             upiId: data.upiId || '',
+            upiQrCode: data.upiQrCode || '',
             monthlyPrice: Number(data.monthlyPrice),
             annualBasePrice: Number(data.annualBasePrice),
             gstRate: Number(data.gstRate),
@@ -185,7 +187,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       return;
     }
 
-    if (!upiId) {
+    if (!upiId && !settings?.upiQrCode) {
       setError(
         'Payment details have not been configured by the administrator.'
       );
@@ -313,9 +315,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             <p className="text-xs text-slate-500">
               Loading payment details...
             </p>
-          ) : upiId ? (
+          ) : (upiId || settings?.upiQrCode) ? (
             <>
-              <div className="flex items-center justify-between gap-3">
+              {settings?.upiQrCode && (
+                <div className="flex flex-col items-center gap-2 pb-3">
+                  <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">Scan UPI QR Code</span>
+                  <img src={settings.upiQrCode} alt="UPI payment QR code" className="w-52 h-52 object-contain rounded-xl border border-indigo-100 bg-white p-2" />
+                </div>
+              )}
+              {upiId && <div className="flex items-center justify-between gap-3">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
                     Official UPI ID
@@ -337,7 +345,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                   {copied ? 'Copied' : 'Copy UPI'}
                 </button>
-              </div>
+              </div>}
 
               {settings && (
                 <div className="text-xs text-slate-600 space-y-1 pt-2 border-t border-indigo-100">
@@ -408,7 +416,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               success ||
               settingsLoading ||
               !pricingAvailable ||
-              !upiId
+              !(upiId || settings?.upiQrCode)
             }
             className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition-colors text-sm shadow-md mt-4 disabled:opacity-50"
           >
