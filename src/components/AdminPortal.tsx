@@ -908,7 +908,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <button
                     type="button"
                     onClick={handleSavePaymentSettings}
-                    disabled={paymentSettingsSaving || (!paymentSettings.upiId.trim() && !paymentSettings.upiQrCode)}
+                    disabled={paymentSettingsSaving || (
+                      !paymentSettings.upiId.trim() &&
+                      !paymentSettings.upiQrCode &&
+                      ![
+                        paymentSettings.internationalBeneficiaryName, paymentSettings.internationalBankName,
+                        paymentSettings.internationalAccountNumber, paymentSettings.internationalIban,
+                        paymentSettings.internationalSwiftBic, paymentSettings.internationalBankAddress,
+                        paymentSettings.internationalRoutingCode, paymentSettings.internationalCurrency
+                      ].some(value => value.trim())
+                    )}
                     className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition-colors text-sm disabled:opacity-50"
                   >
                     {paymentSettingsSaving ? 'Saving...' : 'Save Payment Settings'}
