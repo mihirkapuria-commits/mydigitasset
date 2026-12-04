@@ -1509,7 +1509,7 @@ var worker_default = {
         const pricing = await getPricingSettings(env);
 
         return json({
-          accountName: paymentSettings.account_name || '',
+          accountName: '',
           accountNumber: paymentSettings.account_number || '',
           bankName: paymentSettings.bank_name || '',
           upiId: paymentSettings.upi_id || '',
@@ -1527,7 +1527,7 @@ var worker_default = {
         ).all();
         const values = Object.fromEntries((result.results || []).map(row => [row.key, row.value]));
         return json({
-          accountName: values.account_name || '',
+          accountName: '',
           accountNumber: values.account_number || '',
           bankName: values.bank_name || '',
           upiId: values.upi_id || '',
