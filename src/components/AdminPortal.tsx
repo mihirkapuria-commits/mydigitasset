@@ -73,7 +73,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [launchOfferMessage, setLaunchOfferMessage] = useState('');
 
   const [paymentSettings, setPaymentSettings] = useState({
-    accountName: '', accountNumber: '', bankName: '', upiId: '', upiQrCode: ''
+    accountName: '', accountNumber: '', bankName: '', upiId: '', upiQrCode: '',
+    internationalBeneficiaryName: '', internationalBankName: '', internationalAccountNumber: '',
+    internationalIban: '', internationalSwiftBic: '', internationalBankAddress: '',
+    internationalRoutingCode: '', internationalCurrency: '', internationalPaymentInstructions: ''
   });
   const [paymentSettingsLoading, setPaymentSettingsLoading] = useState(false);
   const [paymentSettingsSaving, setPaymentSettingsSaving] = useState(false);
@@ -94,7 +97,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         accountNumber: data.accountNumber || '',
         bankName: data.bankName || '',
         upiId: data.upiId || '',
-        upiQrCode: data.upiQrCode || ''
+        upiQrCode: data.upiQrCode || '',
+        internationalBeneficiaryName: data.internationalBeneficiaryName || '',
+        internationalBankName: data.internationalBankName || '',
+        internationalAccountNumber: data.internationalAccountNumber || '',
+        internationalIban: data.internationalIban || '',
+        internationalSwiftBic: data.internationalSwiftBic || '',
+        internationalBankAddress: data.internationalBankAddress || '',
+        internationalRoutingCode: data.internationalRoutingCode || '',
+        internationalCurrency: data.internationalCurrency || '',
+        internationalPaymentInstructions: data.internationalPaymentInstructions || ''
       });
     } catch (err: any) {
       setPaymentSettingsError(err.message || 'Unable to load payment settings.');
@@ -832,6 +844,43 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       />
                     </div>
                   ))}
+                  <div className="border-t border-slate-200 pt-5 space-y-4">
+                    <div>
+                      <h4 className="font-bold text-slate-900">International Bank Transfer (SWIFT / Wire / RTGS)</h4>
+                      <p className="text-xs text-slate-500 mt-1">Keep these details ready for international customers. Leave fields blank until international payments are enabled. SWIFT/BIC is commonly used for cross-border transfers; local RTGS rules may differ by country.</p>
+                    </div>
+                    {([
+                      ['internationalBeneficiaryName', 'Beneficiary / Business Name'],
+                      ['internationalBankName', 'Bank Name'],
+                      ['internationalAccountNumber', 'Account Number'],
+                      ['internationalIban', 'IBAN (if applicable)'],
+                      ['internationalSwiftBic', 'SWIFT / BIC Code'],
+                      ['internationalBankAddress', 'Bank Address'],
+                      ['internationalRoutingCode', 'Routing / Sort / ABA Code (if applicable)'],
+                      ['internationalCurrency', 'Currency to accept (e.g. USD, GBP, EUR)']
+                    ] as const).map(([key, label]) => (
+                      <div key={key}>
+                        <label className="block text-sm font-semibold text-slate-700 mb-2">{label}</label>
+                        <input
+                          type="text"
+                          value={paymentSettings[key]}
+                          onChange={event => setPaymentSettings(current => ({ ...current, [key]: event.target.value }))}
+                          placeholder={key === 'internationalCurrency' ? 'e.g. USD' : ''}
+                          className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-slate-900"
+                        />
+                      </div>
+                    ))}
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Additional international payment instructions</label>
+                      <textarea
+                        rows={3}
+                        value={paymentSettings.internationalPaymentInstructions}
+                        onChange={event => setPaymentSettings(current => ({ ...current, internationalPaymentInstructions: event.target.value }))}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-slate-900"
+                        placeholder="Optional instructions for international bank transfers"
+                      />
+                    </div>
+                  </div>
                   <div className="border-t border-slate-200 pt-5 space-y-3">
                     <div>
                       <h4 className="font-bold text-slate-900">UPI QR Code</h4>
@@ -865,7 +914,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     {paymentSettingsSaving ? 'Saving...' : 'Save Payment Settings'}
                   </button>
                   <p className="text-xs text-slate-500">
-                    Customers will see the saved UPI ID and QR code in the payment window. The QR image is stored with the website settings and can be replaced here at any time.
+                    UPI details and the QR code are shown in the payment window. International bank details are also shown there when at least one international bank field is filled in. You can prepare those details now and leave them blank until needed.
                   </p>
                 </>
               )}
