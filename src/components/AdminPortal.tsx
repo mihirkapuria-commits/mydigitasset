@@ -223,6 +223,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
       setPricing(data);
       setMonthlyPriceInput(String(data.monthlyPrice));
+      setIntroMonthlyPriceInput(String(data.introMonthlyPrice ?? 21));
       setGstRateInput(String(data.gstRate));
 
       setPricingMessage(
@@ -758,6 +759,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       step="0.01"
                       value={monthlyPriceInput}
                       onChange={e => setMonthlyPriceInput(e.target.value)}
+                      disabled={Boolean(launchOffer?.live)}
                       className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-slate-900"
                     />
 
@@ -776,6 +778,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       step="0.01"
                       value={introMonthlyPriceInput}
                       onChange={e => setIntroMonthlyPriceInput(e.target.value)}
+                      disabled={Boolean(launchOffer?.live)}
                       className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-slate-900"
                     />
                     <p className="text-xs text-slate-500 mt-1">
