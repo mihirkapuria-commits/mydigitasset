@@ -15,6 +15,15 @@ interface PaymentSettings {
   bankName: string;
   upiId: string;
   upiQrCode: string;
+  internationalBeneficiaryName: string;
+  internationalBankName: string;
+  internationalAccountNumber: string;
+  internationalIban: string;
+  internationalSwiftBic: string;
+  internationalBankAddress: string;
+  internationalRoutingCode: string;
+  internationalCurrency: string;
+  internationalPaymentInstructions: string;
   monthlyPrice: number;
   annualBasePrice: number;
   gstRate: number;
@@ -102,6 +111,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             bankName: data.bankName || '',
             upiId: data.upiId || '',
             upiQrCode: data.upiQrCode || '',
+            internationalBeneficiaryName: data.internationalBeneficiaryName || '',
+            internationalBankName: data.internationalBankName || '',
+            internationalAccountNumber: data.internationalAccountNumber || '',
+            internationalIban: data.internationalIban || '',
+            internationalSwiftBic: data.internationalSwiftBic || '',
+            internationalBankAddress: data.internationalBankAddress || '',
+            internationalRoutingCode: data.internationalRoutingCode || '',
+            internationalCurrency: data.internationalCurrency || '',
+            internationalPaymentInstructions: data.internationalPaymentInstructions || '',
             monthlyPrice: Number(data.monthlyPrice),
             annualBasePrice: Number(data.annualBasePrice),
             gstRate: Number(data.gstRate),
@@ -134,6 +152,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   if (!isOpen) return null;
 
   const upiId = settings?.upiId || '';
+  const hasInternationalBankDetails = Boolean(settings && [
+    settings.internationalBeneficiaryName, settings.internationalBankName,
+    settings.internationalAccountNumber, settings.internationalIban,
+    settings.internationalSwiftBic, settings.internationalBankAddress,
+    settings.internationalRoutingCode, settings.internationalCurrency
+  ].some(value => value.trim()));
 
   const pricingAvailable = Boolean(
     settings &&
@@ -187,7 +211,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       return;
     }
 
-    if (!upiId && !settings?.upiQrCode) {
+    if (!upiId && !settings?.upiQrCode && !hasInternationalBankDetails) {
       setError(
         'Payment details have not been configured by the administrator.'
       );
@@ -253,8 +277,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           </h3>
 
           <p className="text-sm text-slate-600">
-            Make your payment using UPI and submit only the
-            UTR/reference number. No screenshot, file or payment-proof
+            Make your payment using the available payment method and submit the
+            bank transfer reference number. No screenshot, file or payment-proof
             upload is required.
           </p>
         </div>
@@ -315,7 +339,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             <p className="text-xs text-slate-500">
               Loading payment details...
             </p>
-          ) : (upiId || settings?.upiQrCode) ? (
+          ) : (upiId || settings?.upiQrCode || hasInternationalBankDetails) ? (
             <>
               {settings?.upiQrCode && (
                 <div className="flex flex-col items-center gap-2 pb-3">
@@ -347,7 +371,30 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 </button>
               </div>}
 
-              {settings && (
+              {hasInternationalBankDetails && settings && (
+                <div className="pt-3 border-t border-indigo-100 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-700">International Bank Transfer (SWIFT / Wire)</h4>
+                  <div className="grid grid-cols-1 gap-1 text-xs text-slate-700">
+                    {[
+                      ['Beneficiary / Business Name', settings.internationalBeneficiaryName],
+                      ['Bank Name', settings.internationalBankName],
+                      ['Account Number', settings.internationalAccountNumber],
+                      ['IBAN', settings.internationalIban],
+                      ['SWIFT / BIC', settings.internationalSwiftBic],
+                      ['Bank Address', settings.internationalBankAddress],
+                      ['Routing / Sort / ABA Code', settings.internationalRoutingCode],
+                      ['Accepted Currency', settings.internationalCurrency]
+                    ].filter(([, value]) => String(value || '').trim()).map(([label, value]) => (
+                      <p key={label}><strong>{label}:</strong> {value}</p>
+                    ))}
+                  </div>
+                  {settings.internationalPaymentInstructions && (
+                    <p className="text-xs text-slate-600 whitespace-pre-wrap">{settings.internationalPaymentInstructions}</p>
+                  )}
+                  <p className="text-[11px] text-slate-500">Check the applicable transfer fees and exchange rate with the sending bank before making an international transfer.</p>
+                </div>
+              )}
+              {settings && (upiId || settings.upiQrCode) && (
                 <div className="text-xs text-slate-600 space-y-1 pt-2 border-t border-indigo-100">
                   <p className="font-semibold text-slate-700">
                     Payment Instructions:
@@ -416,7 +463,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               success ||
               settingsLoading ||
               !pricingAvailable ||
-              !(upiId || settings?.upiQrCode)
+              !(upiId || settings?.upiQrCode || hasInternationalBankDetails)
             }
             className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition-colors text-sm shadow-md mt-4 disabled:opacity-50"
           >
