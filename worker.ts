@@ -2143,6 +2143,15 @@ var worker_default = {
         const monthlyPrice = Number(data.monthlyPrice);
         const introMonthlyPrice = Number(data.introMonthlyPrice ?? 21);
         const gstRate = Number(data.gstRate);
+        const launchLiveSetting = await env.DB.prepare(
+          "SELECT setting_value FROM system_settings WHERE setting_key='launch_offer_live'"
+        ).first();
+        if (launchLiveSetting?.setting_value === '1') {
+          const currentPricing = await getPricingSettings(env);
+          if (monthlyPrice !== currentPricing.monthlyPrice || introMonthlyPrice !== currentPricing.introMonthlyPrice) {
+            return json({ error: 'The introductory and regular prices are locked after Go Live. Only the GST rate can be changed.' }, 409);
+          }
+        }
 
         if (
           !Number.isFinite(monthlyPrice) ||
@@ -2992,9 +3001,6 @@ var worker_default = {
 
         const userId = insert.meta.last_row_id;
         const identity = await registerAccountNumber(env, userId, 'user');
-        const launchOfferRegistrationNumber = await recordLaunchOfferRegistration(
-          env, userId, Number(identity?.account_number || 0)
-        );
 
         const user = await env.DB.prepare(`
           SELECT id, first_name, surname, email, country_code,
@@ -3011,6 +3017,8 @@ var worker_default = {
         if (!selectedCategory) {
           return json({ error: "Selected category is missing from managed categories." }, 400);
         }
+
+        await recordLaunchOfferRegistration(env, userId, Number(identity?.account_number || 0));
 
         await sendTelegramMessage(
           env.TELEGRAM_BOT_TOKEN,
