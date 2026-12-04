@@ -1496,7 +1496,16 @@ var worker_default = {
             'account_number',
             'bank_name',
             'upi_id',
-            'upi_qr_code'
+            'upi_qr_code',
+            'international_beneficiary_name',
+            'international_bank_name',
+            'international_account_number',
+            'international_iban',
+            'international_swift_bic',
+            'international_bank_address',
+            'international_routing_code',
+            'international_currency',
+            'international_payment_instructions'
           )
         `).all();
 
@@ -1514,6 +1523,15 @@ var worker_default = {
           bankName: paymentSettings.bank_name || '',
           upiId: paymentSettings.upi_id || '',
           upiQrCode: paymentSettings.upi_qr_code || '',
+          internationalBeneficiaryName: paymentSettings.international_beneficiary_name || '',
+          internationalBankName: paymentSettings.international_bank_name || '',
+          internationalAccountNumber: paymentSettings.international_account_number || '',
+          internationalIban: paymentSettings.international_iban || '',
+          internationalSwiftBic: paymentSettings.international_swift_bic || '',
+          internationalBankAddress: paymentSettings.international_bank_address || '',
+          internationalRoutingCode: paymentSettings.international_routing_code || '',
+          internationalCurrency: paymentSettings.international_currency || '',
+          internationalPaymentInstructions: paymentSettings.international_payment_instructions || '',
           ...pricing
         });
       }
@@ -1523,7 +1541,7 @@ var worker_default = {
         const admin = await getAuthorizedAdmin(request, env);
         if (!admin) return json({ error: 'Administrator access required.' }, 403);
         const result = await env.DB.prepare(
-          "SELECT key, value FROM settings WHERE key IN ('account_name','account_number','bank_name','upi_id','upi_qr_code')"
+          "SELECT key, value FROM settings WHERE key IN ('account_name','account_number','bank_name','upi_id','upi_qr_code', 'international_beneficiary_name', 'international_bank_name', 'international_account_number', 'international_iban', 'international_swift_bic', 'international_bank_address', 'international_routing_code', 'international_currency', 'international_payment_instructions')"
         ).all();
         const values = Object.fromEntries((result.results || []).map(row => [row.key, row.value]));
         return json({
@@ -1531,7 +1549,16 @@ var worker_default = {
           accountNumber: values.account_number || '',
           bankName: values.bank_name || '',
           upiId: values.upi_id || '',
-          upiQrCode: values.upi_qr_code || ''
+          upiQrCode: values.upi_qr_code || '',
+          internationalBeneficiaryName: values.international_beneficiary_name || '',
+          internationalBankName: values.international_bank_name || '',
+          internationalAccountNumber: values.international_account_number || '',
+          internationalIban: values.international_iban || '',
+          internationalSwiftBic: values.international_swift_bic || '',
+          internationalBankAddress: values.international_bank_address || '',
+          internationalRoutingCode: values.international_routing_code || '',
+          internationalCurrency: values.international_currency || '',
+          internationalPaymentInstructions: values.international_payment_instructions || ''
         });
       }
 
@@ -1544,6 +1571,15 @@ var worker_default = {
         const bankName = String(data.bankName || '').trim().slice(0, 120);
         const upiId = String(data.upiId || '').trim().slice(0, 120);
         const upiQrCode = String(data.upiQrCode || '');
+        const internationalBeneficiaryName = String(data.internationalBeneficiaryName || '').trim().slice(0, 160);
+        const internationalBankName = String(data.internationalBankName || '').trim().slice(0, 160);
+        const internationalAccountNumber = String(data.internationalAccountNumber || '').trim().slice(0, 80);
+        const internationalIban = String(data.internationalIban || '').trim().slice(0, 80);
+        const internationalSwiftBic = String(data.internationalSwiftBic || '').trim().slice(0, 40);
+        const internationalBankAddress = String(data.internationalBankAddress || '').trim().slice(0, 300);
+        const internationalRoutingCode = String(data.internationalRoutingCode || '').trim().slice(0, 80);
+        const internationalCurrency = String(data.internationalCurrency || '').trim().toUpperCase().slice(0, 12);
+        const internationalPaymentInstructions = String(data.internationalPaymentInstructions || '').trim().slice(0, 1000);
         if (upiQrCode.length > 700000 ||
             (upiQrCode && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(upiQrCode))) {
           return json({ error: 'Please upload a PNG, JPG or WEBP QR image no larger than 512 KB.' }, 400);
@@ -1556,7 +1592,16 @@ var worker_default = {
           account_number: accountNumber,
           bank_name: bankName,
           upi_id: upiId,
-          upi_qr_code: upiQrCode
+          upi_qr_code: upiQrCode,
+          international_beneficiary_name: internationalBeneficiaryName,
+          international_bank_name: internationalBankName,
+          international_account_number: internationalAccountNumber,
+          international_iban: internationalIban,
+          international_swift_bic: internationalSwiftBic,
+          international_bank_address: internationalBankAddress,
+          international_routing_code: internationalRoutingCode,
+          international_currency: internationalCurrency,
+          international_payment_instructions: internationalPaymentInstructions
         };
         for (const [key, value] of Object.entries(values)) {
           await env.DB.prepare(`
@@ -1568,7 +1613,12 @@ var worker_default = {
           "INSERT INTO audit_logs (timestamp, admin_email, action, details) VALUES (?, ?, ?, ?)"
         ).bind(new Date().toISOString(), admin.email, 'payment_settings_updated',
           'Updated UPI and bank payment details.').run();
-        return json({ success: true, accountName, accountNumber, bankName, upiId, upiQrCode });
+        return json({
+          success: true, accountName, accountNumber, bankName, upiId, upiQrCode,
+          internationalBeneficiaryName, internationalBankName, internationalAccountNumber,
+          internationalIban, internationalSwiftBic, internationalBankAddress,
+          internationalRoutingCode, internationalCurrency, internationalPaymentInstructions
+        });
       }
 
       // ADMIN: USER AND CUSTOMER MANAGEMENT
