@@ -16,6 +16,8 @@ interface AdminPortalProps {
 
 interface PricingSettings {
   monthlyPrice: number;
+  regularMonthlyPrice: number;
+  introMonthlyPrice: number;
   annualBasePrice: number;
   gstRate: number;
   gstAmount: number;
