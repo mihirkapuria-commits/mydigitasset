@@ -204,8 +204,8 @@ async function getAuthenticatedUser(request, env) {
 
   return {
     id: 'google-admin',
-    first_name: 'Mihir',
-    surname: 'Kapuria',
+    first_name: 'Administrator',
+    surname: '',
     email: ADMIN_EMAIL,
     country_code: '+91',
     mobile_number: '',
@@ -1378,9 +1378,9 @@ var worker_default = {
           token: sessionToken,
           user: {
             id: 'google-admin',
-            name: 'Mihir Kapuria',
-            firstName: 'Mihir',
-            surname: 'Kapuria',
+            name: 'Administrator',
+            firstName: 'Administrator',
+            surname: '',
             email: ADMIN_EMAIL,
             countryCode: '+91',
             mobileNumber: '',
@@ -1495,7 +1495,8 @@ var worker_default = {
             'account_name',
             'account_number',
             'bank_name',
-            'upi_id'
+            'upi_id',
+            'upi_qr_code'
           )
         `).all();
 
@@ -1512,8 +1513,62 @@ var worker_default = {
           accountNumber: paymentSettings.account_number || '',
           bankName: paymentSettings.bank_name || '',
           upiId: paymentSettings.upi_id || '',
+          upiQrCode: paymentSettings.upi_qr_code || '',
           ...pricing
         });
+      }
+
+      // ADMIN: PAYMENT DETAILS, INCLUDING THE REPLACEABLE UPI QR IMAGE.
+      if (url.pathname === '/api/admin/payment-settings' && method === 'GET') {
+        const admin = await getAuthorizedAdmin(request, env);
+        if (!admin) return json({ error: 'Administrator access required.' }, 403);
+        const result = await env.DB.prepare(
+          "SELECT key, value FROM settings WHERE key IN ('account_name','account_number','bank_name','upi_id','upi_qr_code')"
+        ).all();
+        const values = Object.fromEntries((result.results || []).map(row => [row.key, row.value]));
+        return json({
+          accountName: values.account_name || '',
+          accountNumber: values.account_number || '',
+          bankName: values.bank_name || '',
+          upiId: values.upi_id || '',
+          upiQrCode: values.upi_qr_code || ''
+        });
+      }
+
+      if (url.pathname === '/api/admin/payment-settings' && method === 'PUT') {
+        const admin = await getAuthorizedAdmin(request, env);
+        if (!admin) return json({ error: 'Administrator access required.' }, 403);
+        const data = await parseRequestBody(request);
+        const accountName = String(data.accountName || '').trim().slice(0, 120);
+        const accountNumber = String(data.accountNumber || '').trim().slice(0, 60);
+        const bankName = String(data.bankName || '').trim().slice(0, 120);
+        const upiId = String(data.upiId || '').trim().slice(0, 120);
+        const upiQrCode = String(data.upiQrCode || '');
+        if (upiQrCode.length > 700000 ||
+            (upiQrCode && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(upiQrCode))) {
+          return json({ error: 'Please upload a PNG, JPG or WEBP QR image no larger than 512 KB.' }, 400);
+        }
+        if (!upiId && !upiQrCode) {
+          return json({ error: 'Enter a UPI ID or upload a UPI QR code.' }, 400);
+        }
+        const values = {
+          account_name: accountName,
+          account_number: accountNumber,
+          bank_name: bankName,
+          upi_id: upiId,
+          upi_qr_code: upiQrCode
+        };
+        for (const [key, value] of Object.entries(values)) {
+          await env.DB.prepare(`
+            INSERT INTO settings (key, value) VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+          `).bind(key, value).run();
+        }
+        await env.DB.prepare(
+          "INSERT INTO audit_logs (timestamp, admin_email, action, details) VALUES (?, ?, ?, ?)"
+        ).bind(new Date().toISOString(), admin.email, 'payment_settings_updated',
+          'Updated UPI and bank payment details.').run();
+        return json({ success: true, accountName, accountNumber, bankName, upiId, upiQrCode });
       }
 
       // ADMIN: USER AND CUSTOMER MANAGEMENT
@@ -2091,7 +2146,7 @@ var worker_default = {
         return json((result.results || []).map(log => ({
           id: String(log.id),
           timestamp: String(log.timestamp),
-          adminEmail: String(log.admin_email),
+          adminEmail: String(log.admin_email).toLowerCase() === ADMIN_EMAIL ? 'Administrator' : String(log.admin_email),
           action: String(log.action),
           details: String(log.details)
         })));
