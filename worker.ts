@@ -1584,8 +1584,13 @@ var worker_default = {
             (upiQrCode && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(upiQrCode))) {
           return json({ error: 'Please upload a PNG, JPG or WEBP QR image no larger than 512 KB.' }, 400);
         }
-        if (!upiId && !upiQrCode) {
-          return json({ error: 'Enter a UPI ID or upload a UPI QR code.' }, 400);
+        const hasInternationalBankDetails = [
+          internationalBeneficiaryName, internationalBankName, internationalAccountNumber,
+          internationalIban, internationalSwiftBic, internationalBankAddress,
+          internationalRoutingCode, internationalCurrency
+        ].some(value => value.trim());
+        if (!upiId && !upiQrCode && !hasInternationalBankDetails) {
+          return json({ error: 'Enter UPI details or at least one international bank transfer detail.' }, 400);
         }
         const values = {
           account_name: accountName,
