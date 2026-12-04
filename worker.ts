@@ -276,43 +276,94 @@ function roundMoney(value) {
 
 // Read the current pricing values from D1.
 // There are deliberately no hardcoded customer-facing price fallbacks.
-async function getPricingSettings(env) {
+async function getPricingSettings(env, monthlyPriceOverride = null) {
   const result = await env.DB.prepare(`
     SELECT setting_key, setting_value
     FROM system_settings
-    WHERE setting_key IN ('monthly_price', 'gst_rate')
+    WHERE setting_key IN ('monthly_price', 'gst_rate', 'intro_monthly_price')
   `).all();
 
   const values = {};
+  for (const row of (result.results || [])) values[row.setting_key] = row.setting_value;
 
-  for (const row of (result.results || [])) {
-    values[row.setting_key] = row.setting_value;
-  }
-
-  const monthlyPrice = Number(values.monthly_price);
+  const regularMonthlyPrice = Number(values.monthly_price);
+  const introMonthlyPrice = Number(values.intro_monthly_price || 21);
+  const monthlyPrice = monthlyPriceOverride === null ? regularMonthlyPrice : Number(monthlyPriceOverride);
   const gstRate = Number(values.gst_rate);
 
-  if (
-    !Number.isFinite(monthlyPrice) ||
-    monthlyPrice <= 0 ||
-    !Number.isFinite(gstRate) ||
-    gstRate < 0 ||
-    gstRate > 100
-  ) {
+  if (!Number.isFinite(regularMonthlyPrice) || regularMonthlyPrice <= 0 ||
+      !Number.isFinite(introMonthlyPrice) || introMonthlyPrice <= 0 ||
+      !Number.isFinite(monthlyPrice) || monthlyPrice <= 0 ||
+      !Number.isFinite(gstRate) || gstRate < 0 || gstRate > 100) {
     throw new Error('Monthly price or GST rate is missing or invalid in system_settings.');
   }
 
   const annualBasePrice = roundMoney(monthlyPrice * 12);
   const gstAmount = roundMoney(annualBasePrice * gstRate / 100);
   const totalAmount = roundMoney(annualBasePrice + gstAmount);
+  return { monthlyPrice, regularMonthlyPrice, introMonthlyPrice, annualBasePrice, gstRate, gstAmount, totalAmount };
+}
 
+async function ensureLaunchOfferTables(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS launch_offer_registrations (
+    registration_number INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL UNIQUE,
+    account_number INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS launch_offer_alerts (
+    alert_key TEXT PRIMARY KEY,
+    sent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+}
+
+async function getLaunchOfferStatus(env) {
+  await ensureLaunchOfferTables(env);
+  const settings = await env.DB.prepare(`
+    SELECT setting_key, setting_value FROM system_settings
+    WHERE setting_key IN ('launch_offer_live', 'launch_offer_activated_at')
+  `).all();
+  const values = {};
+  for (const row of (settings.results || [])) values[row.setting_key] = row.setting_value;
+  const countRow = await env.DB.prepare('SELECT COUNT(*) AS total FROM launch_offer_registrations').first();
+  const latest = await env.DB.prepare('SELECT account_number FROM launch_offer_registrations ORDER BY registration_number DESC LIMIT 1').first();
+  const alert = await env.DB.prepare("SELECT sent_at FROM launch_offer_alerts WHERE alert_key='first_100_complete'").first();
   return {
-    monthlyPrice,
-    annualBasePrice,
-    gstRate,
-    gstAmount,
-    totalAmount
+    live: values.launch_offer_live === '1',
+    activatedAt: values.launch_offer_activated_at || '',
+    count: Number(countRow?.total || 0),
+    latestAccountNumber: Number(latest?.account_number || 0),
+    alertSentAt: alert?.sent_at || ''
   };
+}
+
+async function recordLaunchOfferRegistration(env, userId, accountNumber) {
+  await ensureLaunchOfferTables(env);
+  const live = await env.DB.prepare("SELECT setting_value FROM system_settings WHERE setting_key='launch_offer_live'").first();
+  if (live?.setting_value !== '1') return null;
+  await env.DB.prepare(`
+    INSERT OR IGNORE INTO launch_offer_registrations (user_id, account_number)
+    VALUES (?, ?)
+  `).bind(userId, accountNumber).run();
+  const registration = await env.DB.prepare('SELECT registration_number FROM launch_offer_registrations WHERE user_id=?').bind(userId).first();
+  const count = Number(registration?.registration_number || 0);
+  if (count === 100) {
+    const claim = await env.DB.prepare("INSERT OR IGNORE INTO launch_offer_alerts (alert_key) VALUES ('first_100_complete')").run();
+    if (Number(claim.meta?.changes || 0) > 0) {
+      await sendTelegramMessage(
+        env.TELEGRAM_BOT_TOKEN,
+        env.OWNER_TELEGRAM_CHAT_ID,
+        `🎉 *MyDigitAsset Launch Offer Completed!*
+
+The first 100 qualifying public registrations have been completed.
+
+*100th qualifying account number:* ${String(accountNumber).padStart(7, '0')}
+*Introductory price:* ₹21/month/category
+*Regular price from registration 101:* ₹75/month/category`
+      );
+    }
+  }
+  return count;
 }
 
 async function saveSystemSetting(env, key, value, adminEmail) {
@@ -1154,6 +1205,7 @@ var worker_default = {
 
       await ensureTelegramTables(env);
       await ensureAccountRegistry(env);
+      await ensureLaunchOfferTables(env);
       await env.DB.prepare(`
         CREATE TABLE IF NOT EXISTS free_trial_registrations (
           mobile_number TEXT PRIMARY KEY,
@@ -2045,6 +2097,28 @@ var worker_default = {
         })));
       }
 
+      // ADMIN: ONE-WAY LAUNCH OFFER CONTROL
+      if (url.pathname === '/api/admin/launch-offer' && method === 'GET') {
+        const admin = await getAuthorizedAdmin(request, env);
+        if (!admin) return json({ error: 'Administrator access required.' }, 403);
+        return json(await getLaunchOfferStatus(env));
+      }
+
+      if (url.pathname === '/api/admin/launch-offer' && method === 'POST') {
+        const admin = await getAuthorizedAdmin(request, env);
+        if (!admin) return json({ error: 'Administrator access required.' }, 403);
+        const status = await getLaunchOfferStatus(env);
+        if (status.live) return json({ error: 'Launch Mode has already been activated and cannot be reset.' }, 409);
+        const pricing = await getPricingSettings(env);
+        if (pricing.monthlyPrice !== 75 || pricing.introMonthlyPrice !== 21) {
+          return json({ error: 'Save the regular price as ₹75 and introductory price as ₹21 before activating Go Live.' }, 400);
+        }
+        const activatedAt = new Date().toISOString();
+        await saveSystemSetting(env, 'launch_offer_live', '1', admin.email);
+        await saveSystemSetting(env, 'launch_offer_activated_at', activatedAt, admin.email);
+        return json({ success: true, ...(await getLaunchOfferStatus(env)) });
+      }
+
       // ADMIN: READ CURRENT PRICING
       if (url.pathname === '/api/admin/pricing' && method === 'GET') {
         const admin = await getAuthorizedAdmin(request, env);
@@ -2067,6 +2141,7 @@ var worker_default = {
 
         const data = await parseRequestBody(request);
         const monthlyPrice = Number(data.monthlyPrice);
+        const introMonthlyPrice = Number(data.introMonthlyPrice ?? 21);
         const gstRate = Number(data.gstRate);
 
         if (
@@ -2077,6 +2152,10 @@ var worker_default = {
           return json({
             error: 'Monthly price must be greater than zero and no more than 100000.'
           }, 400);
+        }
+
+        if (!Number.isFinite(introMonthlyPrice) || introMonthlyPrice <= 0 || introMonthlyPrice > 100000) {
+          return json({ error: 'Introductory monthly price must be greater than zero and no more than 100000.' }, 400);
         }
 
         if (
@@ -2090,14 +2169,11 @@ var worker_default = {
         }
 
         const roundedMonthlyPrice = roundMoney(monthlyPrice);
+        const roundedIntroMonthlyPrice = roundMoney(introMonthlyPrice);
         const roundedGstRate = roundMoney(gstRate);
 
-        await saveSystemSetting(
-          env,
-          'monthly_price',
-          roundedMonthlyPrice,
-          admin.email
-        );
+        await saveSystemSetting(env, 'monthly_price', roundedMonthlyPrice, admin.email);
+        await saveSystemSetting(env, 'intro_monthly_price', roundedIntroMonthlyPrice, admin.email);
 
         await saveSystemSetting(
           env,
@@ -2916,6 +2992,9 @@ var worker_default = {
 
         const userId = insert.meta.last_row_id;
         const identity = await registerAccountNumber(env, userId, 'user');
+        const launchOfferRegistrationNumber = await recordLaunchOfferRegistration(
+          env, userId, Number(identity?.account_number || 0)
+        );
 
         const user = await env.DB.prepare(`
           SELECT id, first_name, surname, email, country_code,
@@ -3537,7 +3616,15 @@ var worker_default = {
           return json({ error: 'Customer account not found.' }, 404);
         }
 
-        const pricing = await getPricingSettings(env);
+        const launchOfferRegistration = await env.DB.prepare(
+          'SELECT registration_number FROM launch_offer_registrations WHERE user_id = ? LIMIT 1'
+        ).bind(userId).first();
+        const regularPricing = await getPricingSettings(env);
+        const isIntroductoryCustomer = Number(launchOfferRegistration?.registration_number || 0) >= 1 &&
+          Number(launchOfferRegistration?.registration_number || 0) <= 100;
+        const pricing = isIntroductoryCustomer
+          ? await getPricingSettings(env, regularPricing.introMonthlyPrice)
+          : regularPricing;
         const paymentAmount = pricing.totalAmount;
 
         await env.DB.prepare(`
