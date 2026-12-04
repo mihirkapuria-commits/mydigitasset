@@ -818,7 +818,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               {!paymentSettingsLoading && (
                 <>
                   {([
-                    ['accountName', 'Account holder name'],
                     ['accountNumber', 'Bank account number'],
                     ['bankName', 'Bank name'],
                     ['upiId', 'UPI ID']
