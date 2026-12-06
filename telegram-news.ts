@@ -1309,10 +1309,26 @@ async function summarizeStartupDigest(env: NewsEnv): Promise<{ articles: NewsArt
 function isIndianStory(title: string, description: string, source: string): boolean {
   const text = (title + " " + description + " " + source).toLowerCase();
   const indianTerms = [
-    "india", "indian", "delhi", "mumbai", "bengaluru", "bangalore", "chennai",
-    "hyderabad", "pune", "kolkata", "ahmedabad", "gurugram", "noida", "rbi", "sebi",
-    "niti", "jiohotstar", "storyboard18", "exchange4media", "ey india", "etbrandequity",
-    "afaqs", "adgully", "nielsen india", "upi", "gst", "asci", "bcci", "ipl"
+    "india", "indian", "delhi", "new delhi", "mumbai", "bengaluru", "bangalore", "chennai",
+    "hyderabad", "pune", "kolkata", "ahmedabad", "gurugram", "noida", "indore", "guwahati",
+    "jaipur", "surat", "kanpur", "lucknow", "nagpur", "patna", "bhopal", "vadodara", "ludhiana",
+    "agra", "nashik", "faridabad", "meerut", "rajkot", "kalyan", "vasai", "varanasi", "srinagar",
+    "aurangabad", "dhanbad", "amritsar", "navi mumbai", "allahabad", "prayagraj", "ranchi", "howrah",
+    "coimbatore", "jabalpur", "gwalior", "vijayawada", "jodhpur", "madurai", "raipur", "kota",
+    "chandigarh", "guwahati", "solapur", "hubli", "dharwad", "mysore", "tiruchirappalli", "bareilly",
+    "aligarh", "tiruppur", "moradabad", "jalandhar", "bhubaneswar", "salem", "warangal", "guntur",
+    "bhiwandi", "saharanpur", "gorakhpur", "bikaner", "amravati", "noida", "jamshedpur", "bhilai",
+    "cuttack", "firozabad", "kochi", "nellore", "bhavnagar", "dehradun", "durgapur", "asansol",
+    "rourkela", "nanded", "kolhapur", "ajmer", "akola", "gulbarga", "jamnagar", "ujjain", "loni",
+    "siliguri", "jhansi", "ulhasnagar", "jammu", "sangli", "mangalore", "erode", "belgaum", "ambattur",
+    "tirunelveli", "malegaon", "jalgaon", "udepu", "maharashtra", "uttar pradesh", "bihar", "west bengal",
+    "madhya pradesh", "tamil nadu", "rajasthan", "karnataka", "gujarat", "andhra pradesh", "odisha",
+    "telangana", "kerala", "jharkhand", "assam", "punjab", "chhattisgarh", "haryana", "uttarakhand",
+    "himachal pradesh", "tripura", "meghalaya", "manipur", "nagaland", "goa", "arunachal pradesh",
+    "mizoram", "sikkim", "delhi", "jammu and kashmir", "ladakh", "puducherry", "chandigarh",
+    "andaman and nicobar", "dadra and nagar haveli", "lakshadweep", "rbi", "sebi", "niti",
+    "jiohotstar", "storyboard18", "exchange4media", "ey india", "etbrandequity", "afaqs", "adgully",
+    "nielsen india", "upi", "gst", "asci", "bcci", "ipl", "rupee", "inr"
   ];
   return indianTerms.some(term => text.includes(term));
 }
