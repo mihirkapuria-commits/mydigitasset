@@ -1666,7 +1666,7 @@ async function summarizeArticles(
         ? "If fewer than " + targetCount + " supplied articles are genuinely relevant, return only the relevant stories; do not invent or pad."
         : "Do not invent or pad stories. Return exactly " + targetCount + " distinct stories."),
     ...getCategoryEditorialGuidance(categoryTopic),
-    "All stories must be positive, neutral, or informative. Only include a negative, limitation, or challenge story if a genuine negative story is actually found in the supplied sources. If no genuine negative story is found, do not invent one, and do not turn a positive story into a negative one. Do not force story 10 to be negative or global.",
+    "Stories 1 through 9 must be positive, neutral, or informative. Story 10 MUST be a negative, limitation, challenge, or caution story if a genuine negative story is found in the supplied sources (otherwise select a cautious or risk-oriented story for story 10). Do not include limitations, challenges, or negatives in stories 1 to 9.",
     "Write each explanation in your own words as exactly ONE short sentence, maximum 20 words. Do not use the words you or your. Do not repeat, restate, or paraphrase the headline.",
     "The explanation must add NEW information from the supplied article: explain what happened in practical terms, give relevant context, or state why the development matters and who or what it affects.",
     "Do not invent facts, figures, quotes, dates, or details. Do not repeat a story.",
