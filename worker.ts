@@ -439,11 +439,66 @@ async function ensureAccountRegistry(env) {
     FROM users u WHERE lower(u.email) <> ? ORDER BY u.id ASC
   `).bind(ADMIN_EMAIL).run();
 }
+async function ensureCustomerIdMilestoneAlertTable(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS customer_id_milestone_alerts (
+    milestone_number INTEGER PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'sending',
+    sent_at TEXT
+  )`).run();
+}
+
+async function sendCustomerIdMilestoneAlert(env, accountNumber) {
+  await ensureCustomerIdMilestoneAlertTable(env);
+  const setting = await env.DB.prepare(
+    "SELECT setting_value FROM system_settings WHERE setting_key = 'customer_id_milestones'"
+  ).first();
+  let milestones = [];
+  try {
+    const parsed = JSON.parse(setting?.setting_value || '[]');
+    milestones = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    milestones = [];
+  }
+
+  for (const milestone of milestones) {
+    const target = Number(milestone?.milestone);
+    if (milestone?.enabled !== true || !Number.isSafeInteger(target) || target !== Number(accountNumber)) continue;
+
+    const claim = await env.DB.prepare(
+      "INSERT OR IGNORE INTO customer_id_milestone_alerts (milestone_number, status) VALUES (?, 'sending')"
+    ).bind(target).run();
+    if (Number(claim?.meta?.changes || 0) !== 1) continue;
+
+    const message = String(milestone.message || `🎉 MyDigitAsset has reached Customer ID ${target}!`)
+      .replaceAll('{milestone}', String(target))
+      .replaceAll('{customer_id}', String(accountNumber).padStart(7, '0'))
+      .slice(0, 4000);
+    const sent = await sendTelegramMessage(
+      env.TELEGRAM_BOT_TOKEN,
+      env.OWNER_TELEGRAM_CHAT_ID,
+      message
+    );
+    if (sent) {
+      await env.DB.prepare(
+        "UPDATE customer_id_milestone_alerts SET status = 'sent', sent_at = ? WHERE milestone_number = ?"
+      ).bind(new Date().toISOString(), target).run();
+    } else {
+      await env.DB.prepare(
+        "DELETE FROM customer_id_milestone_alerts WHERE milestone_number = ? AND status = 'sending'"
+      ).bind(target).run();
+    }
+  }
+}
+
 async function registerAccountNumber(env, userId, type) {
   await env.DB.prepare("INSERT OR IGNORE INTO account_registry (user_id, account_type) VALUES (?, ?)")
     .bind(userId, type === 'customer' ? 'customer' : 'user').run();
-  return env.DB.prepare("SELECT account_number, lifecycle_status FROM account_registry WHERE user_id = ?")
+  const identity = await env.DB.prepare("SELECT account_number, lifecycle_status FROM account_registry WHERE user_id = ?")
     .bind(userId).first();
+  if (identity?.account_number) {
+    await sendCustomerIdMilestoneAlert(env, Number(identity.account_number));
+  }
+  return identity;
 }
 
 async function ensureBlogAdvertisingSettings(env) {
@@ -2227,6 +2282,51 @@ var worker_default = {
         await saveSystemSetting(env, 'launch_offer_live', '1', admin.email);
         await saveSystemSetting(env, 'launch_offer_activated_at', activatedAt, admin.email);
         return json({ success: true, ...(await getLaunchOfferStatus(env)) });
+      }
+
+      // ADMIN: CONFIGURE ONE-TIME TELEGRAM ALERTS FOR SEQUENTIAL CUSTOMER IDs.
+      if (url.pathname === '/api/admin/customer-id-milestones' && method === 'GET') {
+        const admin = await getAuthorizedAdmin(request, env);
+        if (!admin) return json({ error: 'Administrator access required.' }, 403);
+        const setting = await env.DB.prepare(
+          "SELECT setting_value FROM system_settings WHERE setting_key = 'customer_id_milestones'"
+        ).first();
+        let milestones = [];
+        try {
+          const parsed = JSON.parse(setting?.setting_value || '[]');
+          milestones = Array.isArray(parsed) ? parsed : [];
+        } catch { milestones = []; }
+        return json({ milestones });
+      }
+
+      if (url.pathname === '/api/admin/customer-id-milestones' && method === 'PUT') {
+        const admin = await getAuthorizedAdmin(request, env);
+        if (!admin) return json({ error: 'Administrator access required.' }, 403);
+        const data = await parseRequestBody(request);
+        if (!Array.isArray(data.milestones) || data.milestones.length > 100) {
+          return json({ error: 'Provide up to 100 customer ID milestones.' }, 400);
+        }
+        const seen = new Set();
+        const milestones = [];
+        for (const item of data.milestones) {
+          const milestone = Number(item?.milestone);
+          const message = String(item?.message || '').trim();
+          if (!Number.isSafeInteger(milestone) || milestone < 1 || milestone > 9999999) {
+            return json({ error: 'Each milestone must be a whole Customer ID between 1 and 9,999,999.' }, 400);
+          }
+          if (seen.has(milestone)) return json({ error: 'Each Customer ID milestone must be unique.' }, 400);
+          if (!message || message.length > 1000) {
+            return json({ error: 'Each Telegram message must contain 1 to 1,000 characters.' }, 400);
+          }
+          seen.add(milestone);
+          milestones.push({ milestone, message, enabled: item?.enabled === true });
+        }
+        await saveSystemSetting(env, 'customer_id_milestones', JSON.stringify(milestones), admin.email);
+        await env.DB.prepare(
+          "INSERT INTO audit_logs (timestamp, admin_email, action, details) VALUES (?, ?, ?, ?)"
+        ).bind(new Date().toISOString(), admin.email, 'customer_id_milestones_updated',
+          'Updated sequential Customer ID Telegram milestone alerts.').run();
+        return json({ success: true, milestones });
       }
 
       // ADMIN: READ CURRENT PRICING
