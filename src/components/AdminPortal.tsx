@@ -24,6 +24,12 @@ interface PricingSettings {
   totalAmount: number;
 }
 
+interface CustomerIdMilestone {
+  milestone: number;
+  message: string;
+  enabled: boolean;
+}
+
 export const AdminPortal: React.FC<AdminPortalProps> = ({
   currentUser,
   token,
@@ -71,6 +77,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [launchOfferSaving, setLaunchOfferSaving] = useState(false);
   const [launchOfferError, setLaunchOfferError] = useState('');
   const [launchOfferMessage, setLaunchOfferMessage] = useState('');
+
+  const [customerIdMilestones, setCustomerIdMilestones] = useState<CustomerIdMilestone[]>([]);
+  const [milestoneNumberInput, setMilestoneNumberInput] = useState('');
+  const [milestonesLoading, setMilestonesLoading] = useState(false);
+  const [milestonesSaving, setMilestonesSaving] = useState(false);
+  const [milestonesError, setMilestonesError] = useState('');
+  const [milestonesMessage, setMilestonesMessage] = useState('');
 
   const [paymentSettings, setPaymentSettings] = useState({
     accountName: '', accountNumber: '', bankName: '', upiId: '', upiQrCode: '',
@@ -250,10 +263,69 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
+  const fetchCustomerIdMilestones = async () => {
+    setMilestonesLoading(true);
+    setMilestonesError('');
+    try {
+      const response = await fetch('/api/admin/customer-id-milestones', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load Customer ID milestones.');
+      setCustomerIdMilestones(Array.isArray(data.milestones) ? data.milestones : []);
+    } catch (err: any) {
+      setMilestonesError(err.message || 'Unable to load Customer ID milestones.');
+    } finally {
+      setMilestonesLoading(false);
+    }
+  };
+
+  const handleSaveCustomerIdMilestones = async () => {
+    setMilestonesSaving(true);
+    setMilestonesError('');
+    setMilestonesMessage('');
+    try {
+      const response = await fetch('/api/admin/customer-id-milestones', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ milestones: customerIdMilestones })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to save Customer ID milestones.');
+      setCustomerIdMilestones(Array.isArray(data.milestones) ? data.milestones : []);
+      setMilestonesMessage('Customer ID Telegram milestone alerts have been saved.');
+    } catch (err: any) {
+      setMilestonesError(err.message || 'Unable to save Customer ID milestones.');
+    } finally {
+      setMilestonesSaving(false);
+    }
+  };
+
+  const handleAddCustomerIdMilestone = () => {
+    const milestone = Number(milestoneNumberInput);
+    if (!Number.isSafeInteger(milestone) || milestone < 1 || milestone > 9999999) {
+      setMilestonesError('Enter a whole Customer ID between 1 and 9,999,999.');
+      return;
+    }
+    if (customerIdMilestones.some(item => item.milestone === milestone)) {
+      setMilestonesError('This Customer ID milestone already exists.');
+      return;
+    }
+    setCustomerIdMilestones(current => [...current, {
+      milestone,
+      message: `🎉 MyDigitAsset has reached Customer ID ${String(milestone).padStart(7, '0')}!`,
+      enabled: true
+    }].sort((left, right) => left.milestone - right.milestone));
+    setMilestoneNumberInput('');
+    setMilestonesError('');
+    setMilestonesMessage('');
+  };
+
   useEffect(() => {
     fetchAdminData();
     fetchPricing();
     fetchLaunchOffer();
+    fetchCustomerIdMilestones();
     fetchPaymentSettings();
   }, [token]);
 
@@ -1115,6 +1187,110 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     <p className="text-xs text-slate-600">Go Live is permanent and cannot be reset from the dashboard.</p>
                   )}
                 </div>
+              </div>
+
+              <div className="mt-8 border-t border-slate-200 pt-6 space-y-4">
+                <div>
+                  <h4 className="text-base font-bold text-slate-900">Custom Customer ID Telegram Alerts</h4>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Alerts use the existing sequential Customer ID counter. When a newly assigned ID exactly matches an enabled milestone, one Telegram message is sent to the administrator. No separate customer counting is used.
+                  </p>
+                </div>
+
+                {milestonesLoading && <p className="text-sm text-slate-500">Loading Customer ID milestones...</p>}
+                {milestonesError && <p className="text-sm text-red-700">{milestonesError}</p>}
+                {milestonesMessage && <p className="text-sm text-emerald-700">{milestonesMessage}</p>}
+
+                <div className="space-y-4">
+                  {customerIdMilestones.map((item, index) => (
+                    <div key={item.milestone} className="rounded-2xl border border-slate-200 p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <label className="text-sm font-semibold text-slate-700">
+                          Customer ID milestone
+                          <input
+                            type="number"
+                            min="1"
+                            max="9999999"
+                            step="1"
+                            value={item.milestone}
+                            onChange={event => {
+                              const value = Number(event.target.value);
+                              setCustomerIdMilestones(current => current.map((entry, i) => i === index
+                                ? { ...entry, milestone: value }
+                                : entry));
+                              setMilestonesMessage('');
+                            }}
+                            className="mt-1 block w-48 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                          />
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={item.enabled}
+                            onChange={event => setCustomerIdMilestones(current => current.map((entry, i) => i === index
+                              ? { ...entry, enabled: event.target.checked }
+                              : entry))}
+                          />
+                          Enabled
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setCustomerIdMilestones(current => current.filter((_, i) => i !== index))}
+                          className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                        >
+                          Delete milestone
+                        </button>
+                      </div>
+                      <label className="block text-sm font-semibold text-slate-700">
+                        Telegram message
+                        <textarea
+                          rows={3}
+                          maxLength={1000}
+                          value={item.message}
+                          onChange={event => setCustomerIdMilestones(current => current.map((entry, i) => i === index
+                            ? { ...entry, message: event.target.value }
+                            : entry))}
+                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
+                        />
+                      </label>
+                      <p className="text-xs text-slate-500">
+                        Optional placeholders: {'{milestone}'} and {'{customer_id}'}
+                      </p>
+                    </div>
+                  ))}
+                  {customerIdMilestones.length === 0 && !milestonesLoading && (
+                    <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No custom Customer ID alerts have been added.</p>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    max="9999999"
+                    step="1"
+                    value={milestoneNumberInput}
+                    onChange={event => setMilestoneNumberInput(event.target.value)}
+                    placeholder="Enter milestone ID, e.g. 500"
+                    className="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomerIdMilestone}
+                    disabled={milestonesLoading || milestonesSaving || customerIdMilestones.length >= 100}
+                    className="rounded-xl border border-indigo-200 px-4 py-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+                  >
+                    Add milestone
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveCustomerIdMilestones}
+                  disabled={milestonesLoading || milestonesSaving}
+                  className="w-full rounded-xl bg-indigo-600 py-3.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {milestonesSaving ? 'Saving alerts...' : 'Save Customer ID Alerts'}
+                </button>
               </div>
 
               <button
