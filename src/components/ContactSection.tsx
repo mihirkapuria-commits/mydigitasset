@@ -28,7 +28,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onNavigateHome }
             </div>
             <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Contact Us</h1>
             <p className="text-sm text-slate-600">
-              Reach out for business inquiries, realty partnerships, or support. Primary contact email: <strong className="text-indigo-600">tmkrealty@gmail.com</strong>
+              Reach out for business inquiries, realty partnerships, or support. Primary contact email: <strong className="text-indigo-600">support@mydigitasset.com</strong>
             </p>
           </div>
           <button
@@ -48,7 +48,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onNavigateHome }
               </div>
               <h3 className="text-lg font-bold text-slate-900">Contact Email</h3>
               <div className="space-y-2 text-xs text-slate-600">
-                <p>Primary Realty & Business: <br /><strong className="text-slate-900 font-mono">tmkrealty@gmail.com</strong></p>
+                <p>Primary Realty & Business: <br /><strong className="text-slate-900 font-mono">support@mydigitasset.com</strong></p>
               </div>
             </div>
 
@@ -76,7 +76,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onNavigateHome }
                   Message sent successfully!
                 </div>
                 <p className="text-xs text-slate-600">
-                  Thank you for reaching out. We have received your inquiry and will reply to you at <strong>{email}</strong> or via <strong>tmkrealty@gmail.com</strong> shortly.
+                  Thank you for reaching out. We have received your inquiry and will reply to you at <strong>{email}</strong> or via <strong>support@mydigitasset.com</strong> shortly.
                 </p>
                 <button
                   onClick={() => setSubmitted(false)}
@@ -135,7 +135,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onNavigateHome }
                   className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition-colors text-sm shadow-md mt-2 flex items-center justify-center gap-2"
                 >
                   <Send className="w-4 h-4" />
-                  Send Message to tmkrealty@gmail.com
+                  Send Message to support@mydigitasset.com
                 </button>
               </form>
             )}

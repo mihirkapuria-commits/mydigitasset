@@ -232,7 +232,7 @@ export const PrivacyPolicySection: React.FC<PrivacyPolicySectionProps> = ({ onNa
                 <li><strong>Restriction & Objection:</strong> Object to or request restriction of certain processing activities where permitted under local law.</li>
               </ul>
               <p className="text-slate-600 pt-2">
-                To exercise any of these rights, please contact us at <a href="mailto:tmkrealty@gmail.com" className="text-indigo-600 font-medium hover:underline">tmkrealty@gmail.com</a>. We may verify your identity before fulfilling your request and will respond within the timeframe required by applicable law (typically within 30 days).
+                To exercise any of these rights, please contact us at <a href="mailto:support@mydigitasset.com" className="text-indigo-600 font-medium hover:underline">support@mydigitasset.com</a>. We may verify your identity before fulfilling your request and will respond within the timeframe required by applicable law (typically within 30 days).
               </p>
             </section>
 
@@ -242,7 +242,7 @@ export const PrivacyPolicySection: React.FC<PrivacyPolicySectionProps> = ({ onNa
                 10. Children's Privacy
               </h2>
               <p className="text-slate-600">
-                Our Web App is not intended for individuals under the age of 13 ("Children"). We do not knowingly collect personal information from children without verifiable parental or guardian consent. If you believe a child has provided us with personal information, please contact us immediately at <a href="mailto:tmkrealty@gmail.com" className="text-indigo-600 font-medium hover:underline">tmkrealty@gmail.com</a>, and we will take steps to delete such information promptly.
+                Our Web App is not intended for individuals under the age of 13 ("Children"). We do not knowingly collect personal information from children without verifiable parental or guardian consent. If you believe a child has provided us with personal information, please contact us immediately at <a href="mailto:support@mydigitasset.com" className="text-indigo-600 font-medium hover:underline">support@mydigitasset.com</a>, and we will take steps to delete such information promptly.
               </p>
             </section>
 
@@ -267,7 +267,7 @@ export const PrivacyPolicySection: React.FC<PrivacyPolicySectionProps> = ({ onNa
               <div className="space-y-2 pt-2 text-slate-800">
                 <div className="flex items-center gap-2">
                   <Mail className="w-4 h-4 text-indigo-600" />
-                  <span>Email: <a href="mailto:tmkrealty@gmail.com" className="font-semibold text-indigo-600 hover:underline">tmkrealty@gmail.com</a></span>
+                  <span>Email: <a href="mailto:support@mydigitasset.com" className="font-semibold text-indigo-600 hover:underline">support@mydigitasset.com</a></span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Globe className="w-4 h-4 text-indigo-600" />

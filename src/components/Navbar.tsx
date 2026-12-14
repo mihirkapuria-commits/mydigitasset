@@ -41,13 +41,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Zone 2: Navigation links */}
         <nav className="hidden xl:flex items-center gap-3.5 text-xs font-semibold text-slate-600">
-          <button onClick={() => { setActiveNav('home'); onNavigate('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${activeNav === 'home' && currentView === 'home' ? 'text-indigo-600 font-bold' : ''}`}>
+          <button onClick={() => { setActiveNav('home'); onNavigate('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'home' && (activeNav === 'home' || activeNav === '') ? 'text-indigo-600 font-bold' : ''}`}>
             Home
           </button>
-          <button onClick={() => { setActiveNav('categories'); onNavigate('home'); setTimeout(() => document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' }), 100); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${activeNav === 'categories' ? 'text-indigo-600 font-bold' : ''}`}>
+          <button onClick={() => { setActiveNav('categories'); onNavigate('home'); setTimeout(() => document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' }), 100); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'home' && activeNav === 'categories' ? 'text-indigo-600 font-bold' : ''}`}>
             Categories
           </button>
-          <button onClick={() => { setActiveNav('pricing'); onNavigate('home'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${activeNav === 'pricing' ? 'text-indigo-600 font-bold' : ''}`}>
+          <button onClick={() => { setActiveNav('pricing'); onNavigate('home'); setTimeout(() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }), 100); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'home' && activeNav === 'pricing' ? 'text-indigo-600 font-bold' : ''}`}>
             Pricing
           </button>
           <button onClick={() => { setActiveNav('blog'); onNavigate('blog'); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'blog' || activeNav === 'blog' ? 'text-indigo-600 font-bold' : ''}`}>
@@ -59,10 +59,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button onClick={() => { setActiveNav('utilities'); onNavigate('utilities'); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'utilities' || activeNav === 'utilities' ? 'text-indigo-600 font-bold' : ''}`}>
             Utilities
           </button>
-          <button onClick={() => { setActiveNav('how-it-works'); onNavigate('home'); setTimeout(() => { document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }); }, 100); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${activeNav === 'how-it-works' ? 'text-indigo-600 font-bold' : ''}`}>
+          <button onClick={() => { setActiveNav('how-it-works'); onNavigate('home'); setTimeout(() => { document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }); }, 100); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'home' && activeNav === 'how-it-works' ? 'text-indigo-600 font-bold' : ''}`}>
             How It Works
           </button>
-          <button onClick={() => { setActiveNav('faq'); onNavigate('home'); setTimeout(() => { document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }); }, 100); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${activeNav === 'faq' ? 'text-indigo-600 font-bold' : ''}`}>
+          <button onClick={() => { setActiveNav('faq'); onNavigate('home'); setTimeout(() => { document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }); }, 100); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'home' && activeNav === 'faq' ? 'text-indigo-600 font-bold' : ''}`}>
             FAQ
           </button>
           <button onClick={() => { setActiveNav('contact'); onNavigate('contact'); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'contact' || activeNav === 'contact' ? 'text-indigo-600 font-bold' : ''}`}>

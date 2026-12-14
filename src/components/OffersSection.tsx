@@ -40,7 +40,7 @@ export const OffersSection: React.FC<OffersSectionProps> = ({ onNavigateHome, on
           </div>
           <h2 className="text-2xl font-bold tracking-tight">Reach Founders, Investors & Business Professionals</h2>
           <p className="text-slate-300 text-sm max-w-2xl leading-relaxed">
-            Promote your product, service, or brand across our high-engagement Telegram news channels and partner network. To discuss advertising packages, campaign scheduling, and custom placements, please contact us directly at <a href="mailto:tmkrealty@gmail.com" className="text-indigo-300 font-semibold underline hover:text-white">tmkrealty@gmail.com</a>.
+            Promote your product, service, or brand across our high-engagement Telegram news channels and partner network. To discuss advertising packages, campaign scheduling, and custom placements, please contact us directly at <a href="mailto:support@mydigitasset.com" className="text-indigo-300 font-semibold underline hover:text-white">support@mydigitasset.com</a>.
           </p>
         </div>
 

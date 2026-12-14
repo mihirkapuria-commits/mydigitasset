@@ -30,7 +30,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div className="space-y-1 text-xs text-slate-400">
             <div className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-indigo-400" />
-              <span>Contact: <strong>tmkrealty@gmail.com</strong></span>
+              <span>Contact: <strong>support@mydigitasset.com</strong></span>
             </div>
           </div>
         </div>
