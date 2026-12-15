@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   Sparkles, ShieldCheck, CheckCircle2, 
-  ArrowRight, Play, Compass 
+  ArrowRight, Compass 
 } from 'lucide-react';
 import { Category } from '../types';
 
@@ -18,10 +18,6 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
   onNavigateCategories,
   onOpenAuth
 }) => {
-  const videoRef = React.useRef<HTMLVideoElement | null>(null);
-  const [isPlaying, setIsPlaying] = React.useState(false);
-  const [hasStarted, setHasStarted] = React.useState(false);
-
   return (
     <div className="bg-white text-slate-900 selection:bg-indigo-600 selection:text-white">
       {/* 1. Main Heading / Hero Section */}
@@ -58,7 +54,31 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
         </div>
       </section>
 
-      {/* 2. What is MyDigitAsset? */}
+      {/* 2. Introductory Video Section */}
+      <section className="py-24 bg-slate-50 border-b border-slate-200/60 px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
+          <div className="space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600">Promotional Overview</h2>
+            <h3 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              See How MyDigitAsset Works
+            </h3>
+            <p className="text-sm text-slate-600">
+              Watch this short introduction to understand how we bring relevant news directly to you.
+            </p>
+          </div>
+          <div className="aspect-video bg-slate-900 rounded-3xl overflow-hidden shadow-2xl relative border border-slate-800">
+            <iframe
+              src="https://www.youtube.com/embed/Emlk_T4MnB4"
+              title="See How MyDigitAsset Works"
+              className="w-full h-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. What is MyDigitAsset? */}
       <section className="py-24 px-6 lg:px-8 max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
@@ -103,7 +123,7 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
         </div>
       </section>
 
-      {/* 3. How Does It Work? (4-Step Visual Explanation) */}
+      {/* 4. How Does It Work? (4-Step Visual Explanation) */}
       <section className="py-24 bg-slate-50 border-y border-slate-200/60 px-6 lg:px-8">
         <div className="max-w-7xl mx-auto space-y-16">
           <div className="text-center max-w-3xl mx-auto space-y-4">
@@ -160,7 +180,7 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
         </div>
       </section>
 
-      {/* 4. What Kind of News Can You Receive? */}
+      {/* 5. What Kind of News Can You Receive? */}
       <section className="py-24 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600">Specialist Coverage</h2>
@@ -191,7 +211,7 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
         </div>
       </section>
 
-      {/* 5. Why Choose MyDigitAsset? */}
+      {/* 6. Why Choose MyDigitAsset? */}
       <section className="py-24 bg-slate-900 text-white px-6 lg:px-8">
         <div className="max-w-7xl mx-auto space-y-16">
           <div className="text-center max-w-3xl mx-auto space-y-4">
@@ -233,7 +253,7 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
         </div>
       </section>
 
-      {/* 6. How Does Subscription Work? */}
+      {/* 7. How Does Subscription Work? */}
       <section className="py-24 px-6 lg:px-8 max-w-5xl mx-auto text-center space-y-8">
         <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600">Subscriptions & Pricing</h2>
         <h3 className="text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -261,51 +281,6 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
           >
             Existing Customer? Login Here
           </button>
-        </div>
-      </section>
-
-      {/* 7. Introductory Video Section */}
-      <section className="py-24 bg-slate-50 border-t border-slate-200/60 px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto text-center space-y-8">
-          <div className="space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-600">Promotional Overview</h2>
-            <h3 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-              See How MyDigitAsset Works
-            </h3>
-            <p className="text-sm text-slate-600">
-              Watch this short introduction to understand how we bring relevant news directly to you.
-            </p>
-          </div>
-          <div 
-            className="aspect-video bg-slate-900 rounded-3xl overflow-hidden shadow-2xl relative border border-slate-800 group cursor-pointer"
-            onClick={() => {
-              if (videoRef.current) {
-                if (isPlaying) {
-                  videoRef.current.pause();
-                } else {
-                  videoRef.current.play().catch(() => {});
-                }
-              }
-            }}
-          >
-            <video
-              ref={videoRef}
-              src="/assets/aistudio/mydigitasset_fcf5ff5b.mp4"
-              controls
-              playsInline
-              onPlay={() => { setIsPlaying(true); setHasStarted(true); }}
-              onPause={() => setIsPlaying(false)}
-              className="w-full h-full object-cover"
-            />
-            {!hasStarted && (
-              <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px] flex flex-col items-center justify-center transition-opacity group-hover:bg-slate-950/40">
-                <div className="w-20 h-20 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
-                  <Play className="w-8 h-8 ml-1 fill-current" />
-                </div>
-                <p className="text-sm font-semibold text-white mt-4 tracking-wide">Click to Play Introduction Video</p>
-              </div>
-            )}
-          </div>
         </div>
       </section>
 
