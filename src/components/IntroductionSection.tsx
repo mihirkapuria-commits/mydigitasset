@@ -18,6 +18,10 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
   onNavigateCategories,
   onOpenAuth
 }) => {
+  const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const [isPlaying, setIsPlaying] = React.useState(false);
+  const [hasStarted, setHasStarted] = React.useState(false);
+
   return (
     <div className="bg-white text-slate-900 selection:bg-indigo-600 selection:text-white">
       {/* 1. Main Heading / Hero Section */}
@@ -272,11 +276,35 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
               Watch this short introduction to understand how we bring relevant news directly to you.
             </p>
           </div>
-          <div className="aspect-video bg-slate-900 rounded-3xl overflow-hidden shadow-2xl flex flex-col items-center justify-center text-white relative border border-slate-800">
-            <div className="w-16 h-16 rounded-full bg-indigo-600 flex items-center justify-center text-white shadow-lg cursor-pointer hover:bg-indigo-500 transition-colors">
-              <Play className="w-6 h-6 ml-0.5 fill-current" />
-            </div>
-            <p className="text-xs text-slate-400 mt-4 font-mono">Introductory video placeholder (MP4 stream configurable)</p>
+          <div 
+            className="aspect-video bg-slate-900 rounded-3xl overflow-hidden shadow-2xl relative border border-slate-800 group cursor-pointer"
+            onClick={() => {
+              if (videoRef.current) {
+                if (isPlaying) {
+                  videoRef.current.pause();
+                } else {
+                  videoRef.current.play().catch(() => {});
+                }
+              }
+            }}
+          >
+            <video
+              ref={videoRef}
+              src="/assets/aistudio/mydigitasset_fcf5ff5b.mp4"
+              controls
+              playsInline
+              onPlay={() => { setIsPlaying(true); setHasStarted(true); }}
+              onPause={() => setIsPlaying(false)}
+              className="w-full h-full object-cover"
+            />
+            {!hasStarted && (
+              <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px] flex flex-col items-center justify-center transition-opacity group-hover:bg-slate-950/40">
+                <div className="w-20 h-20 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                  <Play className="w-8 h-8 ml-1 fill-current" />
+                </div>
+                <p className="text-sm font-semibold text-white mt-4 tracking-wide">Click to Play Introduction Video</p>
+              </div>
+            )}
           </div>
         </div>
       </section>
