@@ -7,7 +7,7 @@ interface NavbarProps {
   onOpenAuth: (mode: 'login' | 'register') => void;
   onLogout: () => void;
   currentView: string;
-  onNavigate: (view: 'home' | 'dashboard' | 'admin' | 'blog' | 'offers' | 'utilities' | 'contact') => void;
+  onNavigate: (view: 'introduction' | 'home' | 'dashboard' | 'admin' | 'blog' | 'offers' | 'utilities' | 'contact' | 'privacy') => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -41,6 +41,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Zone 2: Navigation links */}
         <nav className="hidden xl:flex items-center gap-3.5 text-xs font-semibold text-slate-600">
+          <button onClick={() => { onNavigate('introduction'); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'introduction' ? 'text-indigo-600 font-bold' : ''}`}>
+            Introduction
+          </button>
           <button onClick={() => { setActiveNav('home'); onNavigate('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${currentView === 'home' && (activeNav === 'home' || activeNav === '') ? 'text-indigo-600 font-bold' : ''}`}>
             Home
           </button>

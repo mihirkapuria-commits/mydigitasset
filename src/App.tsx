@@ -15,15 +15,16 @@ import { OffersSection } from './components/OffersSection';
 import { UtilitiesSection } from './components/UtilitiesSection';
 import { ContactSection } from './components/ContactSection';
 import { PrivacyPolicySection } from './components/PrivacyPolicySection';
+import { IntroductionSection } from './components/IntroductionSection';
 import { Category, User } from './types';
 
-type ViewType = 'home' | 'dashboard' | 'admin' | 'blog' | 'offers' | 'utilities' | 'contact' | 'privacy';
+type ViewType = 'introduction' | 'home' | 'dashboard' | 'admin' | 'blog' | 'offers' | 'utilities' | 'contact' | 'privacy';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('mydigitasset_token'));
   const [categories, setCategories] = useState<Category[]>([]);
-  const [currentView, setCurrentView] = useState<ViewType>('home');
+  const [currentView, setCurrentView] = useState<ViewType>('introduction');
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
   const [selectedAuthCategory, setSelectedAuthCategory] = useState<string | undefined>(undefined);
@@ -155,6 +156,22 @@ export default function App() {
       />
 
       <main className="flex-grow">
+        {currentView === 'introduction' && (
+          <IntroductionSection
+            categories={categories}
+            onNavigateHome={() => setCurrentView('home')}
+            onNavigateCategories={() => {
+              setCurrentView('home');
+              setTimeout(() => document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' }), 100);
+            }}
+            onOpenAuth={(mode) => {
+              setSelectedAuthCategory(undefined);
+              setAuthMode(mode);
+              setIsAuthOpen(true);
+            }}
+          />
+        )}
+
         {currentView === 'home' && (
           <>
             <Hero
