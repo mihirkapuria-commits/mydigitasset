@@ -38,7 +38,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({ categories
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categories.map((cat, index) => (
+          {categories.filter(cat => cat.id !== 'india-general-news' && !cat.title?.includes('Top 10') && !cat.title?.includes('General News')).map((cat, index) => (
             <div
               key={cat.id}
               onClick={() => onSelectCategory && onSelectCategory(cat.id)}

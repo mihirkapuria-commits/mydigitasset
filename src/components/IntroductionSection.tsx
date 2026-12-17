@@ -240,7 +240,7 @@ export const IntroductionSection: React.FC<IntroductionSectionProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categories.slice(0, 6).map((cat) => (
+          {categories.filter(cat => cat.id !== 'india-general-news' && !cat.title?.includes('Top 10') && !cat.title?.includes('General News')).slice(0, 6).map((cat) => (
             <div key={cat.id} className="bg-slate-50 rounded-2xl p-6 border border-slate-200/80 space-y-3">
               <h4 className="text-lg font-bold text-slate-900">{cat.title}</h4>
               <p className="text-xs text-slate-600 leading-relaxed">{cat.description}</p>

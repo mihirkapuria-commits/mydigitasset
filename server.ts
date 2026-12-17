@@ -283,7 +283,7 @@ async function startServer() {
 
   app.get('/api/categories', (req, res) => {
     const db = readDb();
-    res.json(db.categories.filter((c: any) => c.active).map((c: any) => ({
+    res.json(db.categories.filter((c: any) => c.active && c.id !== 'india-general-news' && !c.title?.includes('Top 10') && !c.title?.includes('General News')).map((c: any) => ({
       id: c.id,
       title: c.title,
       description: c.description,
