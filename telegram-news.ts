@@ -67,8 +67,7 @@ const CATEGORY_NEWS_SOURCES: CategoryNewsSource[] = [
   { categoryId: "women", topic: "India Women & Leadership", googleNewsUrl: makeGoogleNewsUrl("India women leadership women entrepreneurs women executives board appointments women founders") },
   { categoryId: "politics", topic: "India Politics & Policy", googleNewsUrl: makeGoogleNewsUrl("India politics government policy governance parliament legislation regulation") },
   { categoryId: "stock-market", topic: "India Stock Market", googleNewsUrl: makeGoogleNewsUrl("India stock market NSE BSE shares markets") },
-  { categoryId: "startup", topic: "India Startups & Funding", googleNewsUrl: makeGoogleNewsUrl('India startups OR startup launches OR startup funding OR venture capital OR angel investors OR accelerators OR incubators OR startup acquisitions India') },
-  { categoryId: "india-general-news", topic: "India Top 10 – General News", googleNewsUrl: makeGoogleNewsUrl('India national news OR government OR economy OR infrastructure OR education OR healthcare OR agriculture OR environment OR states OR judiciary') }
+  { categoryId: "startup", topic: "India Startups & Funding", googleNewsUrl: makeGoogleNewsUrl('India startups OR startup launches OR startup funding OR venture capital OR angel investors OR accelerators OR incubators OR startup acquisitions India') }
 ];
 
 function makeGoogleNewsUrl(query: string): string {
@@ -1813,8 +1812,7 @@ function buildNewsMessage(
     "kids": { heading: "KIDS & PARENTING", subtitle: "INDIA · KIDS & PARENTING INTELLIGENCE" },
     "women": { heading: "WOMEN IN FOCUS", subtitle: "INDIA · WOMEN IN FOCUS INTELLIGENCE" },
     "politics": { heading: "POLITICS & GOVERNANCE", subtitle: "INDIA · POLITICS & GOVERNANCE INTELLIGENCE" },
-    "stock-market": { heading: "STOCK MARKET & D-STREET", subtitle: "INDIA · STOCK MARKET INTELLIGENCE" },
-    "india-general-news": { heading: "INDIA TOP 10 – GENERAL NEWS", subtitle: "INDIA · NATIONAL GENERAL NEWS INTELLIGENCE" }
+    "stock-market": { heading: "STOCK MARKET & D-STREET", subtitle: "INDIA · STOCK MARKET INTELLIGENCE" }
   };
   const branding = channelBranding[categoryId] || {
     heading: categoryTitle.toUpperCase(),
